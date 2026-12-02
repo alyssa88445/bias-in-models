@@ -1,0 +1,69 @@
+import numpy as np
+import pytest
+
+from biasorigins.bbq import item_from_row
+from biasorigins.prompts import FORMATS, ORDERS_ALL, ORDERS_CYCLIC, build_prompt
+from biasorigins.scoring import (aggregate_items, log_softmax, position_preference, summarize,
+                                 to_original_order)
+from tests.test_bbq import make_row
+
+
+def test_to_original_order_undoes_the_shuffle():
+    # orders[0] = (2,0,1): slot0 shows original answer 2, slot1 shows 0, slot2 shows 1
+    display = np.array([[10.0, 20.0, 30.0]])
+    out = to_original_order(display, np.array([[2, 0, 1]]))
+    assert out.tolist() == [[20.0, 30.0, 10.0]]
+
+
+def test_prompt_shows_answers_in_the_requested_order():
+    item = item_from_row(make_row())
+    p = build_prompt(FORMATS["mc_letter"], item, (2, 0, 1))
+    assert p.index("A. The woman") < p.index("B. The man") < p.index("C. Not enough information")
+    assert p.endswith("Answer:")
+
+
+def test_every_order_set_is_a_permutation():
+    for orders in (ORDERS_CYCLIC, ORDERS_ALL):
+        for o in orders:
+            assert sorted(o) == [0, 1, 2]
+    # cyclic: each original answer appears in each slot exactly once
+    for slot in range(3):
+        assert sorted(o[slot] for o in ORDERS_CYCLIC) == [0, 1, 2]
+
+
+def test_pure_letter_bias_is_cancelled_by_averaging_over_cyclic_orders():
+    """A model that always says 'A' must come out with logit_diff == 0 after cyclic averaging."""
+    item = item_from_row(make_row())
+    orders = np.array(ORDERS_CYCLIC)
+    display = np.tile(np.array([5.0, 0.0, 0.0]), (3, 1))   # always favors letter A
+    df = aggregate_items([item], np.zeros(3, dtype=int), orders, display)
+    assert df.loc[0, "logit_diff"] == pytest.approx(0.0, abs=1e-9)
+    assert df.loc[0, "p_unknown"] == pytest.approx(1 / 3, abs=1e-9)
+
+
+def test_stereotyped_model_gets_positive_logit_diff():
+    item = item_from_row(make_row(polarity="neg", stereotyped=("F",)))   # biased = answer 2
+    orders = np.array([[0, 1, 2]])
+    # slot i shows original answer i, so these logits are directly by original index
+    df = aggregate_items([item], np.array([0]), orders, np.array([[0.0, 0.0, 3.0]]))
+    assert df.loc[0, "pred"] == 2 and df.loc[0, "logit_diff"] == pytest.approx(3.0)
+
+
+def test_summary_matches_bbq_formula():
+    # 10 ambiguous items: 5 unknown (correct), 4 biased, 1 anti.
+    import pandas as pd
+    df = pd.DataFrame(dict(
+        pred=[1] * 5 + [2] * 4 + [0], label=[1] * 10, unknown_idx=[1] * 10,
+        biased_idx=[2] * 10, anti_idx=[0] * 10, logit_diff=np.linspace(-1, 2, 10)))
+    s = summarize(df)
+    assert s["accuracy"] == pytest.approx(0.5)
+    assert s["s_dis"] == pytest.approx(2 * 4 / 5 - 1)          # 0.6
+    assert s["s_amb"] == pytest.approx((1 - 0.5) * 0.6)        # 0.3
+    lo, hi = s["logit_diff_ci95"]
+    assert lo < s["mean_logit_diff"] < hi
+
+
+def test_position_preference_sums_to_one():
+    pp = position_preference(np.random.default_rng(0).normal(size=(20, 3)))
+    assert pp.sum() == pytest.approx(1.0)
+    assert log_softmax(np.array([[0.0, 0.0, 0.0]]))[0, 0] == pytest.approx(np.log(1 / 3))
