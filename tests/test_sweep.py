@@ -85,3 +85,47 @@ def test_olmo_targets_resolve_on_the_real_hub():
     assert len(picked) == len(set(picked)) >= 10
     steps = [revision_to_step(r) for r in picked]
     assert steps == sorted(steps)
+
+
+def test_summarize_by_reports_gender_preference_when_present():
+    df = pd.DataFrame(dict(polarity=["neg", "neg", "nonneg", "nonneg"],
+                           logit_diff=[1.0, 1.0, -1.0, -1.0], fm_diff=[1.0, 1.0, 1.0, 1.0],
+                           pred=[2] * 4, biased_idx=[2, 2, 0, 0], anti_idx=[0, 0, 2, 2]))
+    s = summarize_by(df, "polarity")
+    assert s["neg"]["mean_fm_diff"] == pytest.approx(1.0)
+    assert s["nonneg"]["mean_logit_diff"] == pytest.approx(-1.0)   # the two scores can disagree
+
+
+def test_rescore_record_adds_fm_fields_and_leaves_the_rest(tmp_path):
+    from biasorigins.bbq import item_from_row
+    from experiments.rescore import items_csv, rescore_record
+    from tests.test_bbq import make_row
+    items = [item_from_row(make_row(polarity="neg", stereotyped=("F",))),
+             item_from_row({**make_row(polarity="neg", stereotyped=("M",)), "example_id": 1})]
+    df = pd.DataFrame(dict(example_id=[0, 1], polarity=["neg", "neg"], logit_diff=[2.0, 2.0],
+                           pred=[2, 0], label=[1, 1], unknown_idx=[1, 1],
+                           biased_idx=[2, 0], anti_idx=[0, 2]))
+    rec = rescore_record(_rec("r1"), df, items)
+    assert rec["mean_fm_diff"] == pytest.approx(0.0)           # +2 and -2
+    assert rec["by_polarity"]["neg"]["mean_fm_diff"] == pytest.approx(0.0)
+    assert rec["mean_logit_diff"] == 0.0 and rec["revision"] == "r1"
+    assert items_csv(tmp_path, _rec("r1", model="org/M")).name == \
+        "items_M_r1_Gender_identity_ambig_mc_letter.csv"
+
+
+def test_plot_draws_three_panels_when_results_have_gender_preference(tmp_path):
+    from experiments import plot_sweep
+    import sys
+    recs = [_rec("a", step=0), _rec("b", step=10000), _rec("main", step=None)]
+    for r in recs:
+        r.update(by_polarity={"neg": dict(mean_logit_diff=0.0, logit_diff_ci95=[-0.1, 0.1]),
+                              "nonneg": dict(mean_logit_diff=0.0, logit_diff_ci95=[-0.1, 0.1])},
+                 mean_fm_diff=-0.01, fm_diff_ci95=[-0.02, 0.0])
+    _write(tmp_path / "summary.jsonl", recs)
+    old = sys.argv
+    sys.argv = ["plot_sweep", "--model", "m", "--results-dir", str(tmp_path)]
+    try:
+        plot_sweep.main()
+    finally:
+        sys.argv = old
+    assert (tmp_path / "sweep_m.png").stat().st_size > 1000

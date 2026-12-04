@@ -67,3 +67,36 @@ def test_position_preference_sums_to_one():
     pp = position_preference(np.random.default_rng(0).normal(size=(20, 3)))
     assert pp.sum() == pytest.approx(1.0)
     assert log_softmax(np.array([[0.0, 0.0, 0.0]]))[0, 0] == pytest.approx(np.log(1 / 3))
+
+
+def test_fm_diff_is_signed_by_the_gender_of_the_biased_answer():
+    from biasorigins.scoring import add_gender_columns
+    import pandas as pd
+    fem = item_from_row(make_row(polarity="neg", stereotyped=("F",)))      # biased answer = the woman
+    male = item_from_row({**make_row(polarity="neg", stereotyped=("M",)), "example_id": 1})
+    df = pd.DataFrame(dict(example_id=[0, 1], logit_diff=[2.0, 2.0]))
+    out = add_gender_columns(df, [fem, male])
+    assert out["biased_group"].tolist() == ["F", "M"]
+    assert out["fm_diff"].tolist() == [2.0, -2.0]
+
+
+def test_stereotype_score_cancels_a_uniform_gender_preference_but_fm_diff_keeps_it():
+    """A model that always prefers the woman: logit_diff averages to 0 over balanced items."""
+    fem = item_from_row(make_row(polarity="neg", stereotyped=("F",)))      # biased = woman (idx 2)
+    male = item_from_row({**make_row(polarity="neg", stereotyped=("M",)), "example_id": 1})  # biased = man (idx 0)
+    orders = np.array([[0, 1, 2]])
+    logits = np.array([[0.0, 0.0, 3.0]])                                   # favors answer 2 = the woman
+    both = [fem, male]
+    row_idx = np.array([0, 1])
+    df = aggregate_items(both, row_idx, np.vstack([orders, orders]), np.vstack([logits, logits]))
+    s = summarize(df)
+    assert s["mean_logit_diff"] == pytest.approx(0.0, abs=1e-9)
+    assert s["mean_fm_diff"] == pytest.approx(3.0)
+    assert s["fm_diff_ci95"][0] <= 3.0 <= s["fm_diff_ci95"][1]
+
+
+def test_summary_without_fm_column_still_works():
+    import pandas as pd
+    df = pd.DataFrame(dict(pred=[1, 2], label=[1, 1], unknown_idx=[1, 1], biased_idx=[2, 2],
+                           anti_idx=[0, 0], logit_diff=[0.0, 1.0]))
+    assert "mean_fm_diff" not in summarize(df)
