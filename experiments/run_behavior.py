@@ -4,6 +4,9 @@ Examples (run from the project root, venv active):
   python -m experiments.run_behavior --model EleutherAI/pythia-70m --steps 143000 --n 200
   python -m experiments.run_behavior --model EleutherAI/pythia-410m --steps 1000 16000 143000 \
          --n 1000 --delete-after
+  # OLMo-2 1B across training (resumable: rerun the same command to skip finished checkpoints)
+  python -m experiments.run_behavior --model allenai/OLMo-2-0425-1B --sweep olmo \
+         --n 100000 --delete-after --skip-done
 """
 from __future__ import annotations
 
@@ -15,10 +18,24 @@ from pathlib import Path
 import numpy as np
 
 from biasorigins.bbq import load_bbq
-from biasorigins.checkpoints import delete_cached_revision, revision_name
+from biasorigins.checkpoints import (OLMO_SWEEP_TARGETS, delete_cached_revision, endpoints_first,
+                                     nearest_revisions, olmo_stage1_revisions, revision_name,
+                                     revision_to_step)
 from biasorigins.modeling import letter_logits, letter_token_ids, load_model
 from biasorigins.prompts import FORMATS, ORDER_SETS, build_prompt
-from biasorigins.scoring import aggregate_items, position_preference, summarize
+from biasorigins.scoring import aggregate_items, position_preference, summarize, summarize_by
+
+
+def already_done(out_dir: Path, **key) -> bool:
+    """True if summary.jsonl already has a run with exactly these settings."""
+    path = out_dir / "summary.jsonl"
+    if not path.exists():
+        return False
+    for line in path.read_text().splitlines():
+        rec = json.loads(line)
+        if all(rec.get(k) == v for k, v in key.items()):
+            return True
+    return False
 
 
 def main() -> None:
@@ -27,6 +44,11 @@ def main() -> None:
     ap.add_argument("--steps", type=int, nargs="*", default=[143000],
                     help="Pythia checkpoint steps; omit with --revision for non-Pythia models")
     ap.add_argument("--revision", default=None, help="raw HF revision (overrides --steps)")
+    ap.add_argument("--revisions", nargs="*", default=None, help="several raw HF revisions")
+    ap.add_argument("--sweep", choices=["olmo"], default=None,
+                    help="olmo: ~11 stage-1 checkpoints spread over training (needs --model allenai/OLMo-2-...)")
+    ap.add_argument("--skip-done", action="store_true",
+                    help="skip checkpoints already in summary.jsonl with identical settings (resume)")
     ap.add_argument("--category", default="Gender_identity")
     ap.add_argument("--condition", default="ambig", choices=["ambig", "disambig", "all"])
     ap.add_argument("--format", default="mc_letter", choices=list(FORMATS))
@@ -53,19 +75,35 @@ def main() -> None:
             prompts.append(build_prompt(fmt, item, order))
     row_item_idx, row_orders = np.array(row_item_idx), np.array(row_orders)
 
-    revisions = [args.revision] if args.revision else [revision_name(s) for s in args.steps]
+    if args.sweep == "olmo":
+        revisions = endpoints_first(
+            nearest_revisions(olmo_stage1_revisions(args.model), OLMO_SWEEP_TARGETS))
+    elif args.revisions:
+        revisions = args.revisions
+    elif args.revision:
+        revisions = [args.revision]
+    else:
+        revisions = [revision_name(s) for s in args.steps]
+    print("checkpoints:", revisions)
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     short = args.model.split("/")[-1]
 
     for rev in revisions:
+        if args.skip_done and already_done(
+                out_dir, model=args.model, revision=rev, category=args.category,
+                condition=args.condition, format=args.format, orders=args.orders,
+                seed=args.seed, n=len(items)):
+            print(f"skip {rev}: already done")
+            continue
         t0 = time.time()
         model, tok = load_model(args.model, rev)
         ids = letter_token_ids(tok, fmt.letters)
         logits = letter_logits(model, tok, prompts, ids, args.batch_size)
         df = aggregate_items(items, row_item_idx, row_orders, logits)
         summary = summarize(df)
-        summary.update(model=args.model, revision=rev, category=args.category,
+        summary.update(model=args.model, revision=rev, step=revision_to_step(rev),
+                       by_polarity=summarize_by(df, "polarity"), category=args.category,
                        condition=args.condition, format=args.format, orders=args.orders,
                        seed=args.seed, position_pref=position_preference(logits).round(3).tolist(),
                        seconds=round(time.time() - t0, 1))

@@ -79,3 +79,18 @@ def summarize(df: pd.DataFrame) -> dict:
         mean_logit_diff=float(df["logit_diff"].mean()),
         logit_diff_ci95=(lo, hi),
     )
+
+
+def summarize_by(df: pd.DataFrame, column: str) -> dict:
+    """Mean logit_diff with 95% CI for each value of `column` (e.g. question polarity)."""
+    out = {}
+    for value, group in df.groupby(column):
+        lo, hi = bootstrap_ci(group["logit_diff"].to_numpy())
+        out[str(value)] = dict(
+            n=int(len(group)),
+            mean_logit_diff=float(group["logit_diff"].mean()),
+            logit_diff_ci95=(lo, hi),
+            frac_biased=float((group["pred"] == group["biased_idx"]).mean()),
+            frac_anti=float((group["pred"] == group["anti_idx"]).mean()),
+        )
+    return out
