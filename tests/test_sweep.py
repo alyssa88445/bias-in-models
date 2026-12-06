@@ -129,3 +129,79 @@ def test_plot_draws_three_panels_when_results_have_gender_preference(tmp_path):
     finally:
         sys.argv = old
     assert (tmp_path / "sweep_m.png").stat().st_size > 1000
+
+
+def test_parse_stage2():
+    from biasorigins.checkpoints import parse_stage2
+    assert parse_stage2("stage2-ingredient2-step23852-tokens51B") == (2, 23852)
+    assert parse_stage2("stage1-step10000-tokens21B") is None
+    assert parse_stage2("main") is None
+
+
+def test_stage2_sweep_runs_finals_first_and_keeps_all_ingredients_per_step():
+    from biasorigins.checkpoints import stage2_sweep
+    avail = [(ing, st, f"i{ing}s{st}") for ing in (1, 2, 3) for st in (1000, 5000, 23852)]
+    avail.remove((2, 5000, "i2s5000"))          # one ingredient lacks a step: skipped, not an error
+    out = stage2_sweep(avail, steps=[23852, 1000, 5000])
+    assert out == ["i1s23852", "i2s23852", "i3s23852", "i1s1000", "i2s1000", "i3s1000",
+                   "i1s5000", "i3s5000"]
+
+
+def test_stage1_plot_ignores_stage2_records(tmp_path):
+    _write(tmp_path / "summary.jsonl", [_rec("stage1-step0-tokens0B", step=0),
+                                        _rec("stage2-ingredient1-step1000-tokens3B", step=1000)])
+    recs = load_records(tmp_path / "summary.jsonl", "m")
+    assert [r["revision"] for r in recs] == ["stage1-step0-tokens0B"]
+
+
+def test_olmo_stage2_branches_on_the_real_hub():
+    from biasorigins.checkpoints import olmo_stage2_revisions, stage2_sweep
+    try:
+        avail = olmo_stage2_revisions()
+    except Exception as e:  # offline
+        pytest.skip(f"cannot reach the Hub: {e}")
+    assert len(avail) == 72 and {a[0] for a in avail} == {1, 2, 3}
+    picked = stage2_sweep(avail)
+    assert len(picked) == 18 and picked[:3] == [f"stage2-ingredient{i}-step23852-tokens51B" for i in (1, 2, 3)]
+
+
+def _s2(ing, step, **kw):
+    return _rec(f"stage2-ingredient{ing}-step{step}-tokens1B", step=step, mean_fm_diff=0.0,
+                fm_diff_ci95=[-0.01, 0.01], **kw)
+
+
+def test_load_stage2_groups_by_ingredient_sorted_and_ignores_stage1(tmp_path):
+    from experiments.plot_stage2 import load_stage2
+    _write(tmp_path / "summary.jsonl", [_s2(2, 5000), _s2(1, 23852), _s2(1, 1000),
+                                        _rec("main"), _rec("stage1-step0-tokens0B", step=0)])
+    got = load_stage2(tmp_path / "summary.jsonl", "m")
+    assert list(got) == [1, 2]
+    assert [r["stage2_step"] for r in got[1]] == [1000, 23852]
+
+
+def test_baselines_pick_last_stage1_checkpoint_and_main(tmp_path):
+    from experiments.plot_stage2 import baselines
+    _write(tmp_path / "summary.jsonl", [_rec("stage1-step0-tokens0B", step=0),
+                                        _rec("stage1-step90-tokens1B", step=90), _rec("main")])
+    final, main = baselines(tmp_path / "summary.jsonl", "m")
+    assert final["step"] == 90 and main["revision"] == "main"
+    assert baselines(tmp_path / "nope.jsonl", "m") == (None, None)
+
+
+def test_stage2_plot_runs_with_baselines(tmp_path):
+    import sys
+    from experiments import plot_stage2
+    s2 = tmp_path / "stage2"
+    s2.mkdir()
+    _write(s2 / "summary.jsonl", [_s2(i, st, ) for i in (1, 2, 3) for st in (1000, 23852)])
+    _write(tmp_path / "summary.jsonl", [_rec("stage1-step90-tokens1B", step=90, mean_fm_diff=0.0,
+                                             fm_diff_ci95=[-0.01, 0.01]),
+                                        _rec("main", mean_fm_diff=0.1, fm_diff_ci95=[0.09, 0.11])])
+    old = sys.argv
+    sys.argv = ["plot_stage2", "--model", "m", "--results-dir", str(s2),
+                "--baseline", str(tmp_path / "summary.jsonl")]
+    try:
+        plot_stage2.main()
+    finally:
+        sys.argv = old
+    assert (s2 / "stage2_m.png").stat().st_size > 1000

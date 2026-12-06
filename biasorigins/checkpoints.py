@@ -10,10 +10,17 @@ import re
 
 OLMO_REPO = "allenai/OLMo-2-0425-1B"
 _OLMO_STAGE1 = re.compile(r"^stage1-step(\d+)-tokens(\d+)B$")
+_OLMO_STAGE2 = re.compile(r"^stage2-ingredient(\d+)-step(\d+)-tokens(\d+)B$")
 _ANY_STEP = re.compile(r"step(\d+)")
 
 # Roughly log-spaced early, then even. OLMo-2 has nothing between step 300 and step 10000.
 OLMO_SWEEP_TARGETS = [0, 300, 10000, 30000, 90000, 210000, 450000, 810000, 1170000, 1530000, 1907359]
+
+
+# Stage 2 (annealing) was run three times on different data mixes ("ingredients"), each starting from
+# the end of stage 1; `main` is the weight average of the three final checkpoints.  Finals first, so
+# the question "is the jump already in each ingredient, or created by averaging?" is answered early.
+STAGE2_SWEEP_STEPS = [23852, 1000, 5000, 10000, 15000, 20000]
 
 
 def pythia_steps() -> list[int]:
@@ -81,3 +88,29 @@ def endpoints_first(revisions: list[str]) -> list[str]:
     if len(revisions) <= 2:
         return list(revisions)
     return [revisions[-1], revisions[0]] + list(revisions[1:-1])
+
+
+def parse_stage2(revision: str) -> tuple[int, int] | None:
+    """(ingredient, stage-2 step) for a stage-2 branch name, else None."""
+    m = _OLMO_STAGE2.match(revision)
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def olmo_stage2_revisions(repo_id: str = OLMO_REPO) -> list[tuple[int, int, str]]:
+    """(ingredient, stage-2 step, revision) for every stage-2 checkpoint.  Needs the network."""
+    from huggingface_hub import list_repo_refs
+
+    out = []
+    for branch in list_repo_refs(repo_id).branches:
+        parsed = parse_stage2(branch.name)
+        if parsed:
+            out.append((parsed[0], parsed[1], branch.name))
+    return sorted(out)
+
+
+def stage2_sweep(available: list[tuple[int, int, str]], steps: list[int] = STAGE2_SWEEP_STEPS) -> list[str]:
+    """Revisions for each requested stage-2 step, all ingredients per step, in the order of `steps`.
+    A requested step that an ingredient lacks is skipped for that ingredient."""
+    by_key = {(ing, step): rev for ing, step, rev in available}
+    ingredients = sorted({ing for ing, _, _ in available})
+    return [by_key[(ing, st)] for st in steps for ing in ingredients if (ing, st) in by_key]

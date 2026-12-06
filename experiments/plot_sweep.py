@@ -29,6 +29,8 @@ def load_records(path: Path, model: str, category="Gender_identity", condition="
     latest: dict[str, dict] = {}
     for line in path.read_text().splitlines():
         rec = json.loads(line)
+        if rec["revision"].startswith("stage2-"):   # stage-2 steps are not comparable to stage-1 steps
+            continue
         if (rec["model"], rec["category"], rec["condition"], rec["format"]) == (
                 model, category, condition, fmt):
             latest[rec["revision"]] = rec
