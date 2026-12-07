@@ -71,6 +71,8 @@ def main() -> None:
     ap.add_argument("--model", default="allenai/OLMo-2-0425-1B")
     ap.add_argument("--revision", default="main")
     ap.add_argument("--out-dir", default="results/patching")
+    ap.add_argument("--dataset", choices=["gender", "race"], default="gender",
+                    help="must match the run_screen call that made the screen CSV")
     ap.add_argument("--screen", default=None, help="screen CSV (default: from run_screen naming)")
     ap.add_argument("--n-flip", type=int, default=None, help="cap on flip pairs (default: all)")
     ap.add_argument("--n-random", type=int, default=200, help="non-flip pairs sampled for the all-pairs view")
@@ -99,7 +101,7 @@ def main() -> None:
     letter_ids = letter_token_ids(tok, fmt.letters)
     n_layers = model.config.num_hidden_layers
     n_heads = model.config.num_attention_heads
-    _, usable, _ = usable_pairs(tok, fmt)
+    _, usable, _ = usable_pairs(tok, fmt, args.dataset)
     by_id = {p.clean.example_id: p for p in usable}
     head_layers = parse_layers(args.head_layers)
 

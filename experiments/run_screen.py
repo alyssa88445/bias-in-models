@@ -38,8 +38,13 @@ def screen_path(out_dir: Path, model: str, revision: str) -> Path:
     return out_dir / f"screen_{model.split('/')[-1]}_{revision}.csv"
 
 
-def usable_pairs(tok, fmt):
-    pairs, dropped = build_pairs(load_bbq())
+def usable_pairs(tok, fmt, dataset: str = "gender"):
+    """dataset: "gender" (BBQ Gender_identity) or "race" (BBQ Race_ethnicity, see biasorigins/race.py)."""
+    if dataset == "race":
+        from biasorigins.race import load_race_pairs
+        pairs, dropped = load_race_pairs()
+    else:
+        pairs, dropped = build_pairs(load_bbq())
     usable = [p for p in pairs if same_token_length(p, tok, build_prompt, fmt, ORDER)]
     return pairs, usable, dropped
 
@@ -66,6 +71,8 @@ def main() -> None:
     ap.add_argument("--model", default="allenai/OLMo-2-0425-1B")
     ap.add_argument("--revision", default="main")
     ap.add_argument("--out-dir", default="results/patching")
+    ap.add_argument("--dataset", choices=["gender", "race"], default="gender",
+                    help="race: swap the two people's race; use a separate --out-dir (e.g. results/patching_race)")
     ap.add_argument("--batch-size", type=int, default=16)
     ap.add_argument("--limit", type=int, default=None, help="only the first N usable pairs (testing)")
     ap.add_argument("--delete-after", action="store_true")
@@ -82,7 +89,7 @@ def main() -> None:
     fmt = FORMATS["mc_letter"]
     model, tok = load_model(args.model, args.revision)
     letter_ids = letter_token_ids(tok, fmt.letters)
-    pairs, usable, dropped = usable_pairs(tok, fmt)
+    pairs, usable, dropped = usable_pairs(tok, fmt, args.dataset)
     print(f"{len(pairs)} pairs ({dict(dropped)} dropped), {len(usable)} with equal token length")
     if args.limit:
         usable = usable[:args.limit]
