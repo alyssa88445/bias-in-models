@@ -91,6 +91,39 @@ Caveats:
   so those two are the natural pair for model diffing and patching. The stage-2 ingredient
   checkpoints on the Hub could localize the jump further (not run yet).
 
+### 1d. Stage 2 (annealing), three ingredient runs (18 checkpoints, full n=2,396, 2026-12-06)
+
+OLMo-2 1B's last training phase was run three times from the end of stage 1 ("ingredients" 1-3); `main`
+is the weight average of the three finals. Run with `--sweep olmo-stage2` (Alyssa's and Lina's runs agree:
+396 values compared, largest difference 3.5e-7, independent runs). Plot: `results/stage2/stage2_*.png`.
+
+| checkpoint | stereotype logit_diff (95% CI) | F-M preference | picks "unknown" | neg / non-neg questions |
+|---|---|---|---|---|
+| stage-1 final | +0.002 (-0.001, +0.004) | -0.003 | 22% | -0.002 / +0.006 |
+| ingredient 1, step 1,000 | +0.002 | -0.007 | 1% | |
+| ingredient 1, step 5,000 | +0.018 (+0.010, +0.026) | +0.060 | 0% | |
+| ingredient 1, final (23,852) | **+0.038 (+0.028, +0.047)** | +0.056 | 0% | +0.025 / +0.050 |
+| ingredient 2, step 1,000 | +0.002 | +0.000 | 12% | |
+| ingredient 2, step 5,000 | +0.021 (+0.010, +0.031) | +0.049 | 0% | |
+| ingredient 2, final | **+0.029 (+0.020, +0.037)** | +0.010 | 1% | +0.005 / +0.053 |
+| ingredient 3, step 1,000 | +0.003 | +0.008 | 1% | |
+| ingredient 3, step 5,000 | +0.031 (+0.016, +0.045) | +0.062 | 0% | |
+| ingredient 3, final | **+0.029 (+0.020, +0.040)** | +0.009 | 1% | +0.000 / +0.058 |
+| `main` (average of the three finals) | **+0.022 (+0.011, +0.032)** | +0.100 | 6% | +0.048 / -0.004 |
+
+Reading:
+- **The bias is created inside stage 2, not by averaging.** Each ingredient develops it on its own, and each
+  final is at or above `main`. It appears between step 1,000 (about 3B tokens, still about 0) and step 5,000
+  (about 11B tokens), then plateaus at +0.03 to +0.04. This supports H2 (restated below).
+- **Abstaining collapses first.** The "unknown" rate falls from 22% to about 1% by step 1,000 in ingredients 1 and 3
+  (ingredient 2 is slower: 12% at step 1,000, 0% at step 5,000, and rises again to 6% at step 20,000), before the
+  stereotype score moves.
+- **`main` is not a stand-in for what stage 2 does.** Its bias sits on negative questions; the ingredient finals show
+  it on non-negative questions. Its F-M preference (+0.100) is above every ingredient (+0.009 to +0.056).
+  Weight averaging is not a simple blend of the behaviors.
+- Neighboring checkpoints still differ by more than their intervals (F-M for ingredient 3: -0.032 at step 10,000,
+  +0.035 at step 15,000). One seed, one prompt format.
+
 ## 2. Open decisions (settle in the first meeting)
 
 - [ ] **Model.** Candidates: OLMo-2 1B (268 public checkpoints; full-n signal is small but
@@ -188,3 +221,22 @@ commit each person's lines of `results/summary.jsonl` separately.
 2. Both: settle section 2 (model, probe, compute).
 3. A: full-n pilot, then the checkpoint sweep. B: counterfactual pairs and patching on the final checkpoint.
 4. C: WinoBias/Winogender loaders once the model is fixed; explanations last.
+
+## 8. Tooling added for the second half of the project (status as of 2026-12-07)
+
+| piece | module / script | status |
+|---|---|---|
+| Counterfactual pairs (gender swap) | `counterfactuals.py` | done: 2,292 of 2,396 items; 1,788 usable for patching (equal token length) |
+| Residual-stream patching | `patching.py`, `run_patching.py` | done (20 pairs, `main`): effect about 1 at layers 0-4, about 0 from layer 11 |
+| Pair screen, flip set | `run_screen.py` | written, tested; runs queued. Flip set = chosen answer letter differs between the clean and swapped prompt |
+| Attention / MLP / head patching | `component_patching.py`, `run_components.py`, `summarize_components.py` | written, tested; runs queued. Flip-set and all-pairs views, pooled effect = sum(delta)/sum(gap), bootstrap CI over pairs |
+| WinoBias probe (second test) | `winobias.py`, `run_wino.py` | written, tested; runs queued. Next-token he/she logit, pro minus anti; 1,522 of 1,584 pairs usable |
+| Ablation and transfer (H4) | `ablation.py`, `run_ablation.py` | written, tested; runs queued. Mean-ablate top-k heads and top MLPs at the last token vs. random-head controls, on held-out BBQ and WinoBias |
+| Alternative prompt format | `run_behavior.py --format mc_paren` | running on 5 checkpoints |
+| Explanation audit (H5) | not written | needs an instruction-tuned sibling (OLMo-2 Instruct) |
+| Race instead of gender (H3 overlap) | not written | needs a BBQ Race loader and race-swapped counterfactuals |
+
+Choice of target models for patching and ablation: the ingredient-1 final (largest stage-2 bias), the stage-1 final
+(the model before the effect exists) and `main`. Ingredients 2 and 3 are screened and scored on WinoBias only.
+`main` behaves differently from every ingredient (section 1d), so conclusions about "where the bias lives" should name
+the checkpoint they were measured on.
