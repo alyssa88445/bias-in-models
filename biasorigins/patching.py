@@ -102,3 +102,11 @@ def patch_layers(model, clean_ids, counter_ids, letter_ids, biased_slot, anti_sl
         s_patched = _score(patched_logits, biased_slot, anti_slot)
         effects[L] = (s_patched - s_clean) / gap if abs(gap) > 1e-9 else float("nan")
     return PatchResult(s_clean, s_counter, effects, list(positions))
+
+
+@torch.no_grad()
+def pair_gap(model, clean_ids, counter_ids, letter_ids, biased_slot, anti_slot):
+    """Cheap screen: (score_clean, score_counter) with two forward passes and no patching."""
+    c, _ = _run(model, clean_ids, letter_ids)
+    t, _ = _run(model, counter_ids, letter_ids)
+    return _score(c, biased_slot, anti_slot), _score(t, biased_slot, anti_slot)

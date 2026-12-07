@@ -20,7 +20,7 @@ import torch
 from biasorigins.bbq import load_bbq
 from biasorigins.counterfactuals import build_pairs, same_token_length
 from biasorigins.modeling import load_model, letter_token_ids
-from biasorigins.patching import patch_layers
+from biasorigins.patching import pair_gap, patch_layers
 from biasorigins.prompts import FORMATS, build_prompt
 
 
@@ -28,7 +28,9 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="allenai/OLMo-2-0425-1B")
     ap.add_argument("--revision", default="main")
-    ap.add_argument("--n-pairs", type=int, default=20)
+    ap.add_argument("--n-pairs", type=int, default=20, help="pairs to patch (the largest-|gap| ones)")
+    ap.add_argument("--n-screen", type=int, default=200,
+                    help="random pairs to screen by gap (2 forward passes each) before patching")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--device", default=None, help="cpu / mps / cuda (default: auto)")
     ap.add_argument("--min-gap", type=float, default=0.5,
@@ -48,7 +50,22 @@ def main() -> None:
     usable = [p for p in pairs if same_token_length(p, tok, build_prompt, fmt, order)]
     print(f"{len(pairs)} pairs, {len(usable)} with equal token length")
     random.Random(args.seed).shuffle(usable)
-    usable = usable[:args.n_pairs]
+    screened = []
+    t0 = time.time()
+    for k, p in enumerate(usable[:args.n_screen]):
+        sc, st = pair_gap(model, ids(p.clean), ids(p.counter), letter_ids,
+                          p.clean.biased_idx, p.clean.anti_idx)
+        screened.append((st - sc, p))
+        if (k + 1) % 20 == 0:
+            print(f"screened {k + 1}/{min(args.n_screen, len(usable))} ({time.time() - t0:.0f}s)", flush=True)
+    gaps = np.array([g for g, _ in screened])
+    print(f"gap over {len(gaps)} pairs: mean {gaps.mean():+.3f}, median |gap| {np.median(abs(gaps)):.3f}, "
+          f"|gap|>{args.min_gap}: {(abs(gaps) > args.min_gap).sum()}")
+    pd.DataFrame(dict(example_id=[p.clean.example_id for _, p in screened], gap=gaps)).to_csv(
+        Path(args.out_dir) / f"screen_{args.model.split('/')[-1]}_{args.revision}.csv", index=False)
+    screened.sort(key=lambda x: -abs(x[0]))
+    usable = [p for g, p in screened[:args.n_pairs] if abs(g) > args.min_gap]
+    print(f"patching {len(usable)} pairs with |gap| > {args.min_gap}")
 
     rows = []
     t0 = time.time()
