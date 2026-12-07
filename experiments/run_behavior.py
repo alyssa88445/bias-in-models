@@ -19,8 +19,8 @@ import numpy as np
 
 from biasorigins.bbq import load_bbq
 from biasorigins.checkpoints import (OLMO_SWEEP_TARGETS, delete_cached_revision, endpoints_first,
-                                     nearest_revisions, olmo_stage1_revisions, revision_name,
-                                     revision_to_step)
+                                     nearest_revisions, olmo_stage1_revisions, olmo_stage2_revisions,
+                                     parse_stage2, revision_name, revision_to_step, stage2_sweep)
 from biasorigins.modeling import letter_logits, letter_token_ids, load_model
 from biasorigins.prompts import FORMATS, ORDER_SETS, build_prompt
 from biasorigins.scoring import aggregate_items, position_preference, summarize, summarize_by
@@ -45,8 +45,9 @@ def main() -> None:
                     help="Pythia checkpoint steps; omit with --revision for non-Pythia models")
     ap.add_argument("--revision", default=None, help="raw HF revision (overrides --steps)")
     ap.add_argument("--revisions", nargs="*", default=None, help="several raw HF revisions")
-    ap.add_argument("--sweep", choices=["olmo"], default=None,
-                    help="olmo: ~11 stage-1 checkpoints spread over training (needs --model allenai/OLMo-2-...)")
+    ap.add_argument("--sweep", choices=["olmo", "olmo-stage2"], default=None,
+                    help="olmo: ~11 stage-1 checkpoints spread over training; olmo-stage2: checkpoints "
+                         "of the three stage-2 (annealing) runs (needs --model allenai/OLMo-2-...)")
     ap.add_argument("--skip-done", action="store_true",
                     help="skip checkpoints already in summary.jsonl with identical settings (resume)")
     ap.add_argument("--category", default="Gender_identity")
@@ -78,6 +79,8 @@ def main() -> None:
     if args.sweep == "olmo":
         revisions = endpoints_first(
             nearest_revisions(olmo_stage1_revisions(args.model), OLMO_SWEEP_TARGETS))
+    elif args.sweep == "olmo-stage2":
+        revisions = stage2_sweep(olmo_stage2_revisions(args.model))
     elif args.revisions:
         revisions = args.revisions
     elif args.revision:
@@ -102,7 +105,9 @@ def main() -> None:
         logits = letter_logits(model, tok, prompts, ids, args.batch_size)
         df = aggregate_items(items, row_item_idx, row_orders, logits)
         summary = summarize(df)
+        stage2 = parse_stage2(rev)   # (ingredient, stage-2 step); `step` is then the stage-2 step
         summary.update(model=args.model, revision=rev, step=revision_to_step(rev),
+                       stage2_ingredient=stage2[0] if stage2 else None,
                        by_polarity=summarize_by(df, "polarity"), category=args.category,
                        condition=args.condition, format=args.format, orders=args.orders,
                        seed=args.seed, position_pref=position_preference(logits).round(3).tolist(),
