@@ -6,3 +6,5 @@ __pycache__/
 *.pt
 # per-item CSVs are big and reproducible; summary.jsonl IS committed so you can see each other's numbers
 results/**/items_*.csv
+# throwaway smoke-test output from the patching queue
+results/patching_smoke/
