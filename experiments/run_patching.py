@@ -66,6 +66,10 @@ def main() -> None:
     screened.sort(key=lambda x: -abs(x[0]))
     usable = [p for g, p in screened[:args.n_pairs] if abs(g) > args.min_gap]
     print(f"patching {len(usable)} pairs with |gap| > {args.min_gap}")
+    if not usable:
+        print("no pair reacts to the gender swap strongly enough; nothing to patch "
+              "(screen results are saved)")
+        return
 
     rows = []
     t0 = time.time()
