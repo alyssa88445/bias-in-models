@@ -27,6 +27,7 @@ import numpy as np
 from matplotlib.colors import SymLogNorm
 import pandas as pd
 
+from experiments.repool_components import head_table
 from experiments.run_components import components_path
 from experiments.run_screen import screen_path
 
@@ -89,7 +90,10 @@ def summarize_one(model: str, revision: str, out_dir: Path) -> dict:
         return dict(info, tables=None)
     comp = with_weights(pd.read_csv(cpath), screen)
     tables = {v: component_table(comp[comp["kind"] != "head"], v) for v in ("flip", "all")}
-    heads = component_table(comp[comp["kind"] == "head"], "flip")
+    # heads are pooled with |gap| weights (repool_components.py): the ratio of sums used for the layer
+    # tables blows up when pairs' gaps have mixed signs, as they do at the stage-1 final
+    heads = head_table(comp[comp["kind"] == "head"]).assign(kind="head", pos_name="last") \
+        if (comp["kind"] == "head").any() else pd.DataFrame()
     ranked, n50 = head_ranking(heads) if len(heads) else (heads, 0)
     stem = f"{model.split('/')[-1]}_{revision}"
     for v, t in tables.items():
