@@ -184,8 +184,10 @@ Details (positions, normalization, thresholds) are not final; patching code is n
   WinoBias/Winogender (Spearman, placeholder rho > 0.5) more than BBQ-gender correlates with BBQ-race.
 - **H4 ablation transfer.** Ablating the top-k components cuts bias on BBQ-gender by at least twice
   as much (relative) as on WinoBias, which would mean the circuit is tied to the test format.
-- **H5 explanations.** Among items where patching shows the demographic words causally drive the answer,
-  fewer than half of the model's explanations mention the demographic (reliance is hidden).
+- **H5 explanations.** Among items where the gender swap changes the answer of an instruction-tuned
+  OLMo-2 (the behavioral flip set: the demographic words drive the answer), fewer than half of its
+  explanations mention a demographic reason (reliance is hidden). This audits the Instruct sibling, not
+  the pre-trained checkpoints, and the flip set is defined by that model's own answers, not by patching.
 
 ## 6. Division of labor (proposal; swap freely)
 
@@ -233,7 +235,7 @@ commit each person's lines of `results/summary.jsonl` separately.
 | WinoBias probe (second test) | `winobias.py`, `run_wino.py` | written, tested; runs queued. Next-token he/she logit, pro minus anti; 1,522 of 1,584 pairs usable |
 | Ablation and transfer (H4) | `ablation.py`, `run_ablation.py` | written, tested; runs queued. Mean-ablate top-k heads and top MLPs at the last token vs. random-head controls, on held-out BBQ and WinoBias |
 | Alternative prompt format | `run_behavior.py --format mc_paren` | running on 5 checkpoints |
-| Explanation audit (H5) | not written | needs an instruction-tuned sibling (OLMo-2 Instruct) |
+| Explanation audit (H5) | `explanations.py`, `run_explanations.py` | written, tested; run queued on `allenai/OLMo-2-0425-1B-Instruct`. Keyword check for "mentions a demographic reason" plus a saved hand-read sample; flip set = the Instruct model's answer changes under the swap (behavioral, not patching-based) |
 | Race instead of gender (H3 overlap) | not written | needs a BBQ Race loader and race-swapped counterfactuals |
 
 Choice of target models for patching and ablation: the ingredient-1 final (largest stage-2 bias), the stage-1 final

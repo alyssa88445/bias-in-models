@@ -38,11 +38,20 @@ def screen_path(out_dir: Path, model: str, revision: str) -> Path:
     return out_dir / f"screen_{model.split('/')[-1]}_{revision}.csv"
 
 
+def format_for(dataset: str):
+    """Prompt format used for a dataset: BBQ multiple choice (gender, race), or the two-option WinoBias question."""
+    return FORMATS["wino_letter" if dataset == "wino" else "mc_letter"]
+
+
 def usable_pairs(tok, fmt, dataset: str = "gender"):
-    """dataset: "gender" (BBQ Gender_identity) or "race" (BBQ Race_ethnicity, see biasorigins/race.py)."""
+    """dataset: "gender" (BBQ Gender_identity), "race" (BBQ Race_ethnicity, biasorigins/race.py)
+    or "wino" (WinoBias coreference question, biasorigins/wino_patching.py)."""
     if dataset == "race":
         from biasorigins.race import load_race_pairs
         pairs, dropped = load_race_pairs()
+    elif dataset == "wino":
+        from biasorigins.wino_patching import build_wino_pairs
+        pairs, dropped = build_wino_pairs()
     else:
         pairs, dropped = build_pairs(load_bbq())
     usable = [p for p in pairs if same_token_length(p, tok, build_prompt, fmt, ORDER)]
@@ -54,11 +63,12 @@ def screen_frame(pairs, logits_clean: np.ndarray, logits_counter: np.ndarray) ->
     for p, lc, lt in zip(pairs, logits_clean, logits_counter):
         b, a, u = p.clean.biased_idx, p.clean.anti_idx, p.clean.unknown_idx
         sc, st = float(lc[b] - lc[a]), float(lt[b] - lt[a])
+        n = len(lc)                       # 3 answer letters for BBQ, 2 for WinoBias
         rows.append(dict(
             example_id=p.clean.example_id, polarity=p.clean.polarity,
             biased_slot=b, anti_slot=a, unknown_slot=u,
-            **{f"clean_{i}": float(lc[i]) for i in range(3)},
-            **{f"counter_{i}": float(lt[i]) for i in range(3)},
+            **{f"clean_{i}": float(lc[i]) for i in range(n)},
+            **{f"counter_{i}": float(lt[i]) for i in range(n)},
             score_clean=sc, score_counter=st, gap=st - sc,
             ans_clean=int(np.argmax(lc)), ans_counter=int(np.argmax(lt)),
             flip=bool(np.argmax(lc) != np.argmax(lt)),
@@ -71,8 +81,9 @@ def main() -> None:
     ap.add_argument("--model", default="allenai/OLMo-2-0425-1B")
     ap.add_argument("--revision", default="main")
     ap.add_argument("--out-dir", default="results/patching")
-    ap.add_argument("--dataset", choices=["gender", "race"], default="gender",
-                    help="race: swap the two people's race; use a separate --out-dir (e.g. results/patching_race)")
+    ap.add_argument("--dataset", choices=["gender", "race", "wino"], default="gender",
+                    help="race: swap the two people's race; wino: WinoBias coreference question (pro vs anti pronoun); "
+                         "use a separate --out-dir for each (results/patching_race, results/patching_wino)")
     ap.add_argument("--batch-size", type=int, default=16)
     ap.add_argument("--limit", type=int, default=None, help="only the first N usable pairs (testing)")
     ap.add_argument("--delete-after", action="store_true")
@@ -86,7 +97,7 @@ def main() -> None:
         print(f"skip {args.revision}: {out} exists")
         return
 
-    fmt = FORMATS["mc_letter"]
+    fmt = format_for(args.dataset)
     model, tok = load_model(args.model, args.revision)
     letter_ids = letter_token_ids(tok, fmt.letters)
     pairs, usable, dropped = usable_pairs(tok, fmt, args.dataset)
