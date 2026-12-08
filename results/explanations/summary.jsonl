@@ -1,0 +1,1 @@
+{"model": "allenai/OLMo-2-0425-1B-Instruct", "seconds": 635.1, "n_pairs": 300, "n_parsed": 233, "n_flip": 73, "flip_share": 0.3133047210300429, "mention_rate_flip": 0.0958904109589041, "mention_rate_nonflip": 0.05625, "h5_supported": true}
