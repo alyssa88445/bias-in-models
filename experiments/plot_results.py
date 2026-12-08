@@ -6,6 +6,9 @@
 ablation  mean-ablating the top-k heads vs k random heads, BBQ and WinoBias, one column per checkpoint
 heads     the 8 heads with the largest |gap|-weighted patching effect per checkpoint (95% intervals)
 wino      WinoBias stereotype score along training: stage 1 (by tokens), stage 2 (by step, per run)
+h3_slide  rank agreement of the patching results (from experiments.h3_overlap): gender vs WinoBias and gender
+          vs race, heads and layer outputs, one pair of points per checkpoint (95% bootstrap intervals).
+          Reads results/h3/overlap_*.csv, so run h3_overlap first; it is not part of the default set.
 """
 from __future__ import annotations
 
@@ -171,17 +174,75 @@ def plot_wino(path=Path("results/wino/summary.jsonl")):
     fig.tight_layout(rect=(0, 0, 1, 0.94))
     return fig
 
+H3_REVS = {"released model": "main", "run 1 final": "stage2-ingredient1-step23852-tokens51B"}
+H3_GROUPS = {"heads": "Attention heads", "blocks": "Layer outputs (attention, MLP)"}
+
+
+def load_h3(res=Path("results/h3"), revs=None) -> pd.DataFrame:
+    """overlap_<model>_<revision>.csv files written by experiments.h3_overlap, stacked (one row per pair of datasets)."""
+    frames = []
+    for label, rev in (revs or H3_REVS).items():
+        path = Path(res) / f"overlap_{MODEL}_{rev}.csv"
+        if path.exists():
+            frames.append(pd.read_csv(path).assign(label=label))
+    if not frames:
+        raise FileNotFoundError(f"no overlap_{MODEL}_*.csv in {res}; run experiments.h3_overlap first")
+    return pd.concat(frames, ignore_index=True)
+
+
+def _h3_row(d: pd.DataFrame, group: str, label: str, x: str, y: str):
+    """The row comparing datasets x and y (stored in either order) for one group and checkpoint, or None."""
+    m = d[(d.group == group) & (d.label == label) & (((d.a == x) & (d.b == y)) | ((d.a == y) & (d.b == x)))]
+    return m.iloc[0] if len(m) else None
+
+
+def plot_h3_slide(res=Path("results/h3"), revs=None):
+    """Half-slide card: does the same set of components matter on another dataset?
+
+    Each point is the Spearman rank correlation between two datasets' component rankings (1 = same order,
+    0 = unrelated), with its 95% bootstrap interval over pairs. A dataset missing from the results (for
+    example WinoBias before its patching has run) is left out and the legend shows only what is there.
+    """
+    d = load_h3(res, revs)
+    labels = [l for l in (revs or H3_REVS) if l in set(d.label)]
+    series = (("wino", "gender vs WinoBias", NAVY), ("race", "gender vs race", TEAL))
+    fig, axes = plt.subplots(1, 2, figsize=(6.4, 2.6), sharey=True)
+    seen = set()
+    for ax, (group, title) in zip(axes, H3_GROUPS.items()):
+        for n, (other, name, color) in enumerate(series):
+            for i, label in enumerate(labels):
+                r = _h3_row(d, group, label, "gender", other)
+                if r is None:
+                    continue
+                x = i + (n - 0.5) * 0.3
+                ax.errorbar(x, r.rho, yerr=[[r.rho - r.lo], [r.hi - r.rho]], fmt="o", color=color, capsize=3, ms=6,
+                            label=name if name not in seen else None)
+                seen.add(name)
+        ax.set_xticks(range(len(labels)), labels, fontsize=9)
+        ax.set_xlim(-0.6, len(labels) - 0.4)
+        ax.set_title(title, fontsize=10, color=NAVY)
+        ax.axhline(0, color="k", lw=0.6)
+        _style(ax)
+    axes[0].set_ylabel("rank correlation", fontsize=9.5)
+    axes[0].set_ylim(-0.1, 0.95)
+    if seen:
+        axes[0].legend(frameon=False, fontsize=8.5, loc="upper left")
+    fig.tight_layout()
+    return fig
+
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("which", nargs="*", choices=["ablation", "heads", "wino", "heads_slide", "ablation_slide"])
+    ap.add_argument("which", nargs="*", choices=["ablation", "heads", "wino", "heads_slide", "ablation_slide", "h3_slide"])
+    ap.add_argument("--h3-dir", default="results/h3", help="where experiments.h3_overlap wrote overlap_*.csv")
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     funcs = {"ablation": plot_ablation, "heads": plot_heads, "wino": plot_wino,
-             "heads_slide": plot_heads_slide, "ablation_slide": plot_ablation_slide}
+             "heads_slide": plot_heads_slide, "ablation_slide": plot_ablation_slide,
+             "h3_slide": lambda: plot_h3_slide(Path(args.h3_dir))}
     names = {"ablation": "ablation.png", "heads": "heads_compare.png", "wino": "wino_trajectory.png",
-             "heads_slide": "slide_heads.png", "ablation_slide": "slide_ablation.png"}
-    for w in args.which or list(funcs):
+             "heads_slide": "slide_heads.png", "ablation_slide": "slide_ablation.png", "h3_slide": "slide_h3.png"}
+    for w in args.which or [k for k in funcs if k != "h3_slide"]:
         fig = funcs[w]()
         path = OUT / names[w]
         fig.savefig(path, dpi=160)
