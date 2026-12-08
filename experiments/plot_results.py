@@ -224,7 +224,7 @@ def plot_h3_slide(res=Path("results/h3"), revs=None):
         ax.axhline(0, color="k", lw=0.6)
         _style(ax)
     axes[0].set_ylabel("rank correlation", fontsize=9.5)
-    axes[0].set_ylim(-0.6, 1.05)
+    axes[0].set_ylim(-0.1, 0.95)
     if seen:
         axes[0].legend(frameon=False, fontsize=8.5, loc="upper left")
     fig.tight_layout()
