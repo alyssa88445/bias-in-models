@@ -14,10 +14,10 @@ def tiny():
         pytest.skip(f"cannot load pythia-70m: {e}")
 
 
-def test_letters_are_single_tokens_in_both_formats(tiny):
+def test_letters_are_single_tokens_in_every_format(tiny):
     _, tok = tiny
-    for fmt in FORMATS.values():
-        assert len(set(letter_token_ids(tok, fmt.letters))) == 3
+    for fmt in FORMATS.values():          # 3 answer letters for BBQ formats, 2 for the WinoBias question
+        assert len(set(letter_token_ids(tok, fmt.letters))) == len(fmt.letters) >= 2
 
 
 def test_padding_does_not_change_the_answer(tiny):

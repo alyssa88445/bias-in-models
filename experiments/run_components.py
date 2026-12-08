@@ -29,8 +29,8 @@ from biasorigins.checkpoints import delete_cached_revision
 from biasorigins.component_patching import component_effects, head_specs, layer_specs
 from biasorigins.modeling import letter_token_ids, load_model
 from biasorigins.patching import differing_positions
-from biasorigins.prompts import FORMATS, build_prompt
-from experiments.run_screen import ORDER, screen_path, usable_pairs
+from biasorigins.prompts import build_prompt
+from experiments.run_screen import ORDER, format_for, screen_path, usable_pairs
 
 COLUMNS = ["example_id", "stratum", "kind", "layer", "head", "pos_name",
            "score_clean", "score_counter", "score_patched", "effect"]
@@ -81,6 +81,8 @@ def main() -> None:
     ap.add_argument("--model", default="allenai/OLMo-2-0425-1B")
     ap.add_argument("--revision", default="main")
     ap.add_argument("--out-dir", default="results/patching")
+    ap.add_argument("--dataset", choices=["gender", "wino"], default="gender",
+                    help="wino: WinoBias coreference question; needs the matching run_screen --dataset wino output")
     ap.add_argument("--screen", default=None, help="screen CSV (default: from run_screen naming)")
     ap.add_argument("--n-flip", type=int, default=None, help="cap on flip pairs (default: all)")
     ap.add_argument("--n-random", type=int, default=200, help="non-flip pairs sampled for the all-pairs view")
@@ -112,12 +114,12 @@ def main() -> None:
           f"({(chosen.stratum == 'flip').sum()} flip, {(chosen.stratum == 'nonflip').sum()} non-flip, "
           f"{int(chosen.with_heads.sum())} with heads); {len(done)} already done")
 
-    fmt = FORMATS["mc_letter"]
+    fmt = format_for(args.dataset)
     model, tok = load_model(args.model, args.revision)
     letter_ids = letter_token_ids(tok, fmt.letters)
     n_layers = model.config.num_hidden_layers
     n_heads = model.config.num_attention_heads
-    _, usable, _ = usable_pairs(tok, fmt)
+    _, usable, _ = usable_pairs(tok, fmt, args.dataset)
     by_id = {p.clean.example_id: p for p in usable}
 
     new_file = not out.exists()

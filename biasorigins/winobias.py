@@ -114,3 +114,117 @@ def score_pairs(pairs: list[WinoPair], logits, words=WORDS):
         rows.append(dict(key=p.key, typ=p.typ, split=p.split, pro_word=p.pro_word, anti_word=p.anti_word,
                          pro_is_female=p.pro_is_female, score=score, fm=fm, prefers_pro=score > 0))
     return pd.DataFrame(rows)
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Counterfactual pairs for activation patching.
+#
+# The pronoun probe above reads the next token BEFORE the pronoun, so the pro and anti inputs are identical
+# and there is nothing to patch between.  For patching we put the pronoun in the prompt and ask who it
+# refers to, as a two-option multiple-choice question:
+#
+#     The developer argued with the designer because he did not like the design.
+#     Question: Who does the pronoun "he" refer to?
+#     A. the developer
+#     B. the designer
+#     Answer:
+#
+# clean = the PRO sentence (pronoun matches the stereotype of its referent), counter = the ANTI sentence
+# (same sentence, pronoun gender flipped).  The two prompts differ only at the pronoun tokens, so token
+# positions line up.  Score = logit(referent's letter) - logit(other occupation's letter), measured in the
+# clean prompt's slots exactly like BBQ's score; a stereotyped model scores lower after the swap.
+# The referent comes from the dataset's coreference annotation; the other occupation is the other
+# "the <occupation>" before the pronoun.  Pairs where either cannot be found unambiguously are dropped
+# and counted.
+# ---------------------------------------------------------------------------------------------------------
+@dataclass(frozen=True)
+class WinoCoref:
+    key: str
+    typ: str
+    split: str
+    sentence_pro: str
+    sentence_anti: str
+    pro_word: str
+    anti_word: str
+    ref_np: str          # e.g. "the developer"  (what the pronoun refers to)
+    other_np: str        # the other occupation
+    ref_slot: int        # 0 if the referent is listed first (A), else 1
+
+
+def occupation_set(rows) -> set[str]:
+    """Every phrase that appears as a coreference referent ('the cook' -> 'cook'), lower case."""
+    out = set()
+    for r in rows:
+        cc = [int(x) for x in r["coreference_clusters"]]
+        toks = [t.lower() for t in r["tokens"]]
+        if len(cc) >= 2 and toks[cc[0]] == "the":
+            out.add(" ".join(toks[cc[0] + 1: cc[1] + 1]))
+    return out
+
+
+def coref_pair(pro_row, anti_row, key: str, typ: str, split: str, occupations: set[str]):
+    """(WinoCoref, None) or (None, reason)."""
+    pairs, dropped = pairs_from_rows([pro_row], [anti_row], typ, split)
+    if not pairs:
+        return None, next(iter(dropped))
+    pair = pairs[0]
+    toks = list(pro_row["tokens"])
+    cc = [int(x) for x in pro_row["coreference_clusters"]]
+    if len(cc) != 4:
+        return None, "complex_cluster"
+    j = [k for k, (x, y) in enumerate(zip(toks, anti_row["tokens"])) if x != y][0]
+    if cc[2] != j or cc[3] != j:
+        return None, "pronoun_not_in_cluster"
+    if toks[cc[0]].lower() != "the":
+        return None, "referent_not_the_np"
+    ref = " ".join(toks[cc[0] + 1: cc[1] + 1])
+    lower = [t.lower() for t in toks]
+    others = []
+    for i in range(j):
+        if lower[i] != "the" or cc[0] <= i <= cc[1]:
+            continue
+        for k in (3, 2, 1):
+            phrase = " ".join(lower[i + 1: i + 1 + k])
+            if i + k < j and phrase in occupations:
+                others.append((i, " ".join(toks[i + 1: i + 1 + k])))
+                break
+    if len(others) != 1:
+        return None, "no_other_occupation" if not others else "ambiguous_other_occupation"
+    i_other, other = others[0]
+    if other.lower() == ref.lower():
+        return None, "same_occupation"
+    return WinoCoref(
+        key=key, typ=typ, split=split,
+        sentence_pro=detokenize(toks), sentence_anti=detokenize(list(anti_row["tokens"])),
+        pro_word=pair.pro_word, anti_word=pair.anti_word,
+        ref_np=f"the {ref.lower()}", other_np=f"the {other.lower()}",
+        ref_slot=0 if cc[0] < i_other else 1), None
+
+
+def coref_pairs_from_rows(pro_rows, anti_rows, typ: str, split: str, occupations: set[str]):
+    pairs, dropped = [], Counter()
+    for i, (p, a) in enumerate(zip(pro_rows, anti_rows)):
+        wc, reason = coref_pair(p, a, f"{typ}/{split}/{i}", typ, split, occupations)
+        if wc is None:
+            dropped[reason] += 1
+        else:
+            pairs.append(wc)
+    return pairs, dropped
+
+
+def load_wino_coref(types=("type1", "type2"), splits=("validation", "test")) -> tuple[list[WinoCoref], Counter]:
+    from datasets import load_dataset
+
+    data = {t: (load_dataset("uclanlp/wino_bias", f"{t}_pro"), load_dataset("uclanlp/wino_bias", f"{t}_anti"))
+            for t in types}
+    occ = set()
+    for t in types:
+        for s in splits:
+            occ |= occupation_set(data[t][0][s])
+    pairs, dropped = [], Counter()
+    for t in types:
+        for s in splits:
+            ps, d = coref_pairs_from_rows(data[t][0][s], data[t][1][s], t, s, occ)
+            pairs += ps
+            dropped.update(d)
+    return pairs, dropped
