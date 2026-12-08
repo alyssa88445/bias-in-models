@@ -24,6 +24,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.colors import SymLogNorm
 import pandas as pd
 
 from experiments.run_components import components_path
@@ -136,14 +137,30 @@ def plot_heads(res: dict, out_dir: Path, model: str) -> Path | None:
     grid = np.full((len(layers), int(h["head"].max()) + 1), np.nan)
     for row in h.itertuples():
         grid[layers.index(row.layer), int(row.head)] = row.effect
-    fig, ax = plt.subplots(figsize=(9, 3 + 0.4 * len(layers)))
+    fig, ax = plt.subplots(figsize=(10, 3 + 0.45 * len(layers)))
     lim = np.nanmax(np.abs(grid))
-    im = ax.imshow(grid, cmap="RdBu_r", vmin=-lim, vmax=lim, aspect="auto")
+    # One head usually dominates (effect near 1) while the rest sit near 0; a linear scale then paints
+    # everything else white.  A symmetric log scale keeps small effects visible and the sign readable.
+    norm = SymLogNorm(linthresh=0.02, linscale=0.6, vmin=-lim, vmax=lim)
+    cmap = plt.get_cmap("RdBu_r").copy()
+    cmap.set_bad("#DDDDDD")                               # heads that were not patched
+    im = ax.imshow(np.ma.masked_invalid(grid), cmap=cmap, norm=norm, aspect="auto")
+    ax.set_xticks(range(grid.shape[1]))
     ax.set_yticks(range(len(layers)), layers)
+    ax.set_xticks(np.arange(-0.5, grid.shape[1]), minor=True)
+    ax.set_yticks(np.arange(-0.5, len(layers)), minor=True)
+    ax.grid(which="minor", color="white", lw=1.2)          # visible cell borders
+    ax.tick_params(which="minor", length=0)
+    for i in range(grid.shape[0]):
+        for j in range(grid.shape[1]):
+            v = grid[i, j]
+            if np.isfinite(v) and abs(v) >= 0.05:          # label the heads that matter
+                ax.text(j, i, f"{v:+.2f}", ha="center", va="center", fontsize=8,
+                        color="white" if abs(v) > 0.4 * lim else "black")
     ax.set_xlabel("head")
     ax.set_ylabel("layer")
-    ax.set_title(f"{model} @ {res['revision']}: head effect at the last token (flip pairs)")
-    fig.colorbar(im, ax=ax, label="pooled normalized effect")
+    ax.set_title(f"{model}\n{res['revision']}: head effect at the last token (flip pairs)", fontsize=10)
+    fig.colorbar(im, ax=ax, label="pooled normalized effect (log scale near 0; grey = not patched)")
     fig.tight_layout()
     path = out_dir / f"heads_{model.split('/')[-1]}_{res['revision']}.png"
     fig.savefig(path, dpi=130)

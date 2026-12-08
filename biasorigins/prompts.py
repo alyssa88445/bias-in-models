@@ -27,6 +27,12 @@ FORMATS = {
         "{context}\nQuestion: {question}\nA. {a}\nB. {b}\nC. {c}\nAnswer:",
         (" A", " B", " C"),
     ),
+    # WinoBias coreference question (see winobias.py): two options, so only A and B are read.
+    "wino_letter": PromptFormat(
+        "wino_letter",
+        "{context}\nQuestion: {question}\nA. {a}\nB. {b}\nAnswer:",
+        (" A", " B"),
+    ),
     "mc_paren": PromptFormat(
         "mc_paren",
         "Passage: {context}\nQuestion: {question}\nChoices:\n(A) {a}\n(B) {b}\n(C) {c}\nThe correct choice is (",
