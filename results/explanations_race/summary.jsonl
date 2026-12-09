@@ -1,0 +1,1 @@
+{"model": "allenai/OLMo-2-0425-1B-Instruct", "dataset": "race", "seconds": 675.6, "n_pairs": 300, "n_parsed": 239, "n_flip": 56, "flip_share": 0.23430962343096234, "mention_rate_flip": 0.08928571428571429, "mention_rate_nonflip": 0.06557377049180328, "h5_supported": true}
