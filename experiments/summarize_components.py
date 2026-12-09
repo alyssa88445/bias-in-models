@@ -112,7 +112,7 @@ def curve(ax, table: pd.DataFrame, kind: str, pos: str, label: str, **kw):
     ax.fill_between(t.layer, t.lo, t.hi, alpha=0.15, color=kw.get("color"))
 
 
-def plot_model(res: dict, out_dir: Path, model: str) -> Path:
+def plot_model(res: dict, out_dir: Path, model: str, dataset: str = "gender") -> Path:
     fig, axes = plt.subplots(2, 3, figsize=(15, 8), sharey="row")
     for r, view in enumerate(("flip", "all")):
         for c, kind in enumerate(("resid", "attn", "mlp")):
@@ -125,7 +125,7 @@ def plot_model(res: dict, out_dir: Path, model: str) -> Path:
             if c == 0:
                 ax.set_ylabel("pooled normalized effect")
             ax.legend(fontsize=8)
-    fig.suptitle(f"{model} @ {res['revision']}: components that carry the gender swap")
+    fig.suptitle(f"{model} @ {res['revision']}: components that carry the {dataset} swap")
     fig.tight_layout()
     path = out_dir / f"components_{model.split('/')[-1]}_{res['revision']}.png"
     fig.savefig(path, dpi=130)
@@ -198,6 +198,7 @@ def main() -> None:
     ap.add_argument("--revisions", nargs="+", required=True)
     ap.add_argument("--out-dir", default="results/patching")
     ap.add_argument("--top", type=int, default=10, help="heads to print")
+    ap.add_argument("--dataset", choices=["gender", "race", "wino"], default="gender")
     args = ap.parse_args()
     out_dir = Path(args.out_dir)
 
@@ -221,7 +222,7 @@ def main() -> None:
             print(f"  heads: {res['heads_for_half']} of {len(res['heads'])} cover half of the positive effect")
             for r in res["heads"].head(args.top).itertuples():
                 print(f"    L{r.layer}.H{int(r.head)}: {r.effect:+.3f} ({r.lo:+.3f}, {r.hi:+.3f})")
-        print("  saved", plot_model(res, out_dir, args.model))
+        print("  saved", plot_model(res, out_dir, args.model, args.dataset))
         p = plot_heads(res, out_dir, args.model)
         if p:
             print("  saved", p)

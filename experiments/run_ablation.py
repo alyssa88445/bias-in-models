@@ -3,8 +3,15 @@
   python -m experiments.run_ablation --model allenai/OLMo-2-0425-1B \
       --revision stage2-ingredient1-step23852-tokens51B --ks 5 10 20 --mlp-layers 2
 
-Needs results/patching/summary_heads_*.csv and summary_layers_flip_*.csv from
-`python -m experiments.summarize_components` for the same revision.
+Needs summary_heads_*.csv and summary_layers_flip_*.csv from
+`python -m experiments.summarize_components --dataset <gender|race> --out-dir <patch dir>` for the same
+revision, run after run_screen and run_components.
+
+--dataset race ablates the heads ranked by the RACE patching run (results/patching_race) and measures the
+BBQ-race score.  Output and ranking directories default per dataset (results/ablation + results/patching for
+gender, results/ablation_race + results/patching_race for race), so a race run never overwrites or reads the
+gender files.  The WinoBias rows are always measured: for race they are an off-target check on gender bias,
+not a transfer test.  Race items have no female/male answer, so `fm` is NaN for them.
 
 Conditions (every one is measured on BBQ and on WinoBias; positive score = stereotype-consistent):
   baseline        nothing ablated
@@ -36,6 +43,7 @@ from biasorigins.modeling import letter_token_ids, load_model
 from biasorigins.prompts import FORMATS, ORDER_SETS, build_prompt
 from biasorigins.scoring import aggregate_items, bootstrap_ci
 from biasorigins.winobias import WORDS, load_winobias, score_pairs
+from biasorigins.race import load_race_items
 from experiments.run_components import components_path
 
 
@@ -57,6 +65,19 @@ def condition_targets(heads: pd.DataFrame, mlps: pd.DataFrame | None, ks: list[i
     return out
 
 
+def default_dirs(dataset: str) -> tuple[str, str]:
+    """(patch_dir, out_dir) defaults for a dataset."""
+    return ("results/patching", "results/ablation") if dataset == "gender" else (
+        f"results/patching_{dataset}", f"results/ablation_{dataset}")
+
+
+def bbq_record(df: pd.DataFrame, name: str, k: int, seed: int, lo: float, hi: float) -> dict:
+    """One output row for a BBQ condition.  `fm_diff` exists only for gender items (scoring.add_gender_columns)."""
+    return dict(dataset="bbq", condition=name, k=k, seed=seed, n=len(df), score=df.logit_diff.mean(),
+                lo=lo, hi=hi, fm=df.fm_diff.mean() if "fm_diff" in df.columns else float("nan"),
+                frac_unknown=(df.pred == df.unknown_idx).mean())
+
+
 def relative_reduction(baseline: float, ablated: float) -> float:
     return float((baseline - ablated) / baseline) if abs(baseline) > 1e-9 else float("nan")
 
@@ -65,8 +86,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="allenai/OLMo-2-0425-1B")
     ap.add_argument("--revision", required=True)
-    ap.add_argument("--patch-dir", default="results/patching")
-    ap.add_argument("--out-dir", default="results/ablation")
+    ap.add_argument("--patch-dir", default=None, help="default: results/patching (gender) or results/patching_race")
+    ap.add_argument("--out-dir", default=None, help="default: results/ablation (gender) or results/ablation_race")
     ap.add_argument("--ks", type=int, nargs="+", default=[5, 10, 20])
     ap.add_argument("--mlp-layers", type=int, default=2, help="also ablate the top-m MLP blocks (0 = skip)")
     ap.add_argument("--n-random", type=int, default=3, help="random-head control draws per k")
@@ -76,18 +97,32 @@ def main() -> None:
     ap.add_argument("--batch-size", type=int, default=16)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--delete-after", action="store_true")
+    ap.add_argument("--dataset", choices=["gender", "race"], default="gender",
+                    help="BBQ category to ablate and evaluate; ranking summary must come from the same dataset")
     args = ap.parse_args()
 
+    default_patch, default_out = default_dirs(args.dataset)
+    args.patch_dir, args.out_dir = args.patch_dir or default_patch, args.out_dir or default_out
     short = args.model.split("/")[-1]
     stem = f"{short}_{args.revision}"
     pdir = Path(args.patch_dir)
-    heads = pd.read_csv(pdir / f"summary_heads_{stem}.csv")
-    mlp_tab = pd.read_csv(pdir / f"summary_layers_flip_{stem}.csv")
+    need = [pdir / f"summary_heads_{stem}.csv", pdir / f"summary_layers_flip_{stem}.csv",
+            components_path(pdir, args.model, args.revision)]
+    missing = [str(p) for p in need if not p.exists()]
+    if missing:
+        raise SystemExit("missing " + ", ".join(missing) + f"\nrun run_screen, run_components and then "
+                         f"`python -m experiments.summarize_components --model {args.model} --revisions "
+                         f"{args.revision} --out-dir {pdir} --dataset {args.dataset}` first")
+    heads = pd.read_csv(need[0])
+    mlp_tab = pd.read_csv(need[1])
     mlps = mlp_tab[(mlp_tab["kind"] == "mlp") & (mlp_tab.pos_name == "last")][["layer", "effect"]]
     used = set(pd.read_csv(components_path(pdir, args.model, args.revision)).query("kind == 'head'").example_id)
 
     rng = random.Random(args.seed)
-    items = [it for it in load_bbq() if it.example_id not in used]       # held out from the head ranking
+    if args.dataset == "race":
+        items = [it for it, _kind in load_race_items() if it.example_id not in used]
+    else:
+        items = [it for it in load_bbq() if it.example_id not in used]
     rng.shuffle(items)
     ref_items, eval_items = items[:args.n_ref], items[args.n_ref:args.n_ref + args.n_bbq]
     pairs, _ = load_winobias()
@@ -128,8 +163,7 @@ def main() -> None:
         lg = last_logits(model, tok, ev_text, letters, targets, bbq_means, args.batch_size)
         df = aggregate_items(eval_items, ev_idx, ev_ord, lg)
         lo, hi = bootstrap_ci(df.logit_diff.to_numpy())
-        rows.append(dict(dataset="bbq", condition=name, k=k, seed=seed, n=len(df), score=df.logit_diff.mean(),
-                         lo=lo, hi=hi, fm=df.fm_diff.mean(), frac_unknown=(df.pred == df.unknown_idx).mean()))
+        rows.append(bbq_record(df, name, k, seed, lo, hi))
         lw = last_logits(model, tok, [p.prefix for p in eval_pairs], wino_ids, targets, wino_means, args.batch_size)
         wd = score_pairs(eval_pairs, lw)
         wlo, whi = bootstrap_ci(wd.score.to_numpy())

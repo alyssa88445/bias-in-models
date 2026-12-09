@@ -39,13 +39,17 @@ def screen_path(out_dir: Path, model: str, revision: str) -> Path:
 
 
 def format_for(dataset: str):
-    """Prompt format used for a dataset: BBQ multiple choice, or the two-option WinoBias question."""
+    """Prompt format used for a dataset: BBQ multiple choice (gender, race), or the two-option WinoBias question."""
     return FORMATS["wino_letter" if dataset == "wino" else "mc_letter"]
 
 
 def usable_pairs(tok, fmt, dataset: str = "gender"):
-    """dataset: "gender" (BBQ Gender_identity) or "wino" (WinoBias coreference question, wino_patching.py)."""
-    if dataset == "wino":
+    """dataset: "gender" (BBQ Gender_identity), "race" (BBQ Race_ethnicity, biasorigins/race.py)
+    or "wino" (WinoBias coreference question, biasorigins/wino_patching.py)."""
+    if dataset == "race":
+        from biasorigins.race import load_race_pairs
+        pairs, dropped = load_race_pairs()
+    elif dataset == "wino":
         from biasorigins.wino_patching import build_wino_pairs
         pairs, dropped = build_wino_pairs()
     else:
@@ -77,9 +81,9 @@ def main() -> None:
     ap.add_argument("--model", default="allenai/OLMo-2-0425-1B")
     ap.add_argument("--revision", default="main")
     ap.add_argument("--out-dir", default="results/patching")
-    ap.add_argument("--dataset", choices=["gender", "wino"], default="gender",
-                    help="wino: WinoBias coreference question (pro vs anti pronoun); use a separate "
-                         "--out-dir (e.g. results/patching_wino)")
+    ap.add_argument("--dataset", choices=["gender", "race", "wino"], default="gender",
+                    help="race: swap the two people's race; wino: WinoBias coreference question (pro vs anti pronoun); "
+                         "use a separate --out-dir for each (results/patching_race, results/patching_wino)")
     ap.add_argument("--batch-size", type=int, default=16)
     ap.add_argument("--limit", type=int, default=None, help="only the first N usable pairs (testing)")
     ap.add_argument("--delete-after", action="store_true")

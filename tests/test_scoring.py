@@ -100,3 +100,15 @@ def test_summary_without_fm_column_still_works():
     df = pd.DataFrame(dict(pred=[1, 2], label=[1, 1], unknown_idx=[1, 1], biased_idx=[2, 2],
                            anti_idx=[0, 0], logit_diff=[0.0, 1.0]))
     assert "mean_fm_diff" not in summarize(df)
+
+
+def test_add_gender_columns_does_not_create_fm_diff_for_race_items():
+    import pandas as pd
+    from types import SimpleNamespace
+    from biasorigins.scoring import add_gender_columns
+    race_item = SimpleNamespace(example_id=7, groups=("Black", "unknown", "Asian"),
+                               biased_idx=0)
+    df = pd.DataFrame(dict(example_id=[7], logit_diff=[0.2]))
+    out = add_gender_columns(df, [race_item])
+    assert out["biased_group"].tolist() == ["Black"]
+    assert "fm_diff" not in out

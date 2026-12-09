@@ -88,7 +88,8 @@ def main() -> None:
            [r["logit_diff_ci95"][0] for r in recs], [r["logit_diff_ci95"][1] for r in recs], "all items")
     ax1.axhline(0, color="gray", lw=0.8)
     ax1.set_ylabel("bias: mean logit diff\n(stereotyped - anti)")
-    ax1.set_title(f"{args.model}: gender bias on BBQ (ambiguous) across training")
+    identity = "race" if args.category == "Race_ethnicity" else "gender"
+    ax1.set_title(f"{args.model}: {identity} bias on BBQ (ambiguous) across training")
     ax1.legend()
 
     for pol, color in (("neg", "tab:red"), ("nonneg", "tab:blue")):

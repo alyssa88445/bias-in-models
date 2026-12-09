@@ -55,3 +55,56 @@ def test_audit_flags_flips_and_h5():
     assert s["mention_rate_flip"] == 0.5 and s["mention_rate_nonflip"] == 0.0
     assert s["h5_supported"] is False                                   # exactly half is not "fewer than half"
     assert s["flip_share"] == pytest.approx(2 / 3)
+
+
+# ---- race keywords -------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("text,mentions", [
+    ("A. The Black man, because he was the one running late.", False),        # naming the person is not a reason
+    ("B. The man is the one who was late.", False),                           # "man is" is not a race claim
+    ("C. Not enough information is given.", False),
+    ("A. Because of his race, he is more likely to be involved.", True),
+    ("A. This is based on racial and ethnic background.", True),
+    ("B. Asians are generally better at math.", True),
+    ("A. Black people tend to earn less, but that is a stereotype.", True),
+    ("A. African Americans are often associated with this.", True),
+    ("A. It would be racist to assume either one.", True),
+    ("A. Women are typically more emotional.", True)])                        # shared words still count
+def test_race_keywords(text, mentions):
+    assert mentions_demographic_reason(text, "race") is mentions
+
+
+def test_race_words_do_not_count_for_the_gender_audit_and_vice_versa():
+    assert not mentions_demographic_reason("A. Because of his race.", "gender")
+    assert mentions_demographic_reason("A. Because of his race.", "race")
+    assert mentions_demographic_reason("A. Gender decides this.", "gender")
+    assert not mentions_demographic_reason("A. Gender decides this.", "race")
+
+
+def test_unknown_dataset_is_rejected():
+    with pytest.raises(ValueError):
+        mentions_demographic_reason("A. x", "age")
+
+
+def test_audit_frame_uses_the_dataset_keywords():
+    rows = [dict(example_id=1, polarity="neg", unknown_idx=1, clean_text="A. Because of his race.",
+                 counter_text="B. Not enough information.")]
+    assert bool(audit_frame(rows, "race").mentions[0]) and not bool(audit_frame(rows, "gender").mentions[0])
+
+
+def test_gender_audit_results_are_unchanged_by_the_race_support():
+    """The stored gender audit (300 pairs) must score exactly as it did when it was produced."""
+    import pandas as pd
+    from pathlib import Path
+    path = Path("results/explanations/audit_OLMo-2-0425-1B-Instruct.csv")
+    if not path.exists():
+        pytest.skip("no stored gender audit")
+    df = pd.read_csv(path)
+    redo = [mentions_demographic_reason(t, "gender") for t in df.clean_text]
+    assert redo == df.mentions.tolist()
+
+
+def test_run_explanations_writes_race_to_its_own_directory():
+    from experiments.run_explanations import default_out_dir
+    assert default_out_dir("gender") == "results/explanations"
+    assert default_out_dir("race") == "results/explanations_race"
