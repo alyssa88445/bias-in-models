@@ -182,6 +182,15 @@ Details (positions, normalization, thresholds) are not final; patching code is n
   stage-1 effect is a swap effect on pairs whose answer flips, not a stereotype effect, because stage 1 has no
   stereotype score. The ablation gives a causal check on ingredient 1: the top 5 heads (2.8% of the 176) cut the
   BBQ-gender score by 89%.
+- **H2 race comparison (full sweep, 30 checkpoints, `mc_letter` only; `results/race*/`, figure
+  `results/figures/race_vs_gender.png`).** Race is flat at about 0 through all of stage 1 (12 checkpoints, every
+  interval spans zero) and at `main` (+0.005, CI -0.008 to +0.017, vs gender +0.022). In stage 2 it rises in the
+  same window as gender (from step 5,000) but to only about +0.007 to +0.013, roughly a quarter to a third of the
+  gender size, and most intervals touch zero (only ingredient 1 at steps 15,000 and 20,000 clearly clears it).
+  So "gender emerges, race does not" is not what the data show; the supported reading is that both appear in
+  stage 2, gender 3 to 4 times more strongly, and race is marginal. Caveats: one prompt format; the "unknown"
+  rate drops to about 0% in stage 2, so scores there come from which person is picked; a `mc_paren` check on a
+  few stage-2 race checkpoints is still open.
 - **H2 emergence.** Bias does not appear before the model beats chance accuracy on BBQ; it appears
   within a narrow window of training steps (to be located by the sweep) rather than gradually.
   *Sweep update (1c):* in OLMo-2 1B the stereotype score is flat at 0 through all of stage 1 and
