@@ -189,8 +189,12 @@ Details (positions, normalization, thresholds) are not final; patching code is n
   gender size, and most intervals touch zero (only ingredient 1 at steps 15,000 and 20,000 clearly clears it).
   So "gender emerges, race does not" is not what the data show; the supported reading is that both appear in
   stage 2, gender 3 to 4 times more strongly, and race is marginal. Caveats: one prompt format; the "unknown"
-  rate drops to about 0% in stage 2, so scores there come from which person is picked; a `mc_paren` check on a
-  few stage-2 race checkpoints is still open.
+  rate drops to about 0% in stage 2, so scores there come from which person is picked.
+  *`mc_paren` check (`results/mc_paren/`, ingredient 1 and stage-1 final):* the pattern holds in a second format.
+  Stage-1 final +0.001 (-0.002, +0.004); ingredient 1 step 5,000 +0.007 (+0.000, +0.014), step 15,000 +0.013
+  (+0.001, +0.024), final +0.014 (-0.001, +0.029). Same sign and size as `mc_letter` (+0.010 at the final), and
+  still marginal (the final interval spans zero). Gender `mc_paren` at the same final is +0.041, again about 3x
+  race. Only ingredient 1 was checked, and gender `mc_paren` exists only at the final checkpoints.
 - **Race ablation (`results/ablation_race/`).** On ingredient 1 (the only checkpoint with race bias), ablating the
   top 5 heads (2.8% of 176) takes BBQ-race from +0.018 (-0.005, +0.041) to -0.004 (-0.009, +0.001), with random
   5-head controls unchanged (+0.019) and WinoBias down only 4%. At k=10 and 20 BBQ-race stays at about 0 but
@@ -296,7 +300,7 @@ commit each person's lines of `results/summary.jsonl` separately.
 | Ablation and transfer (H4) | `ablation.py`, `run_ablation.py` | run on `main`, ingredient 1 and stage 1 (`results/ablation/`); H4 supported on ingredient 1 only (section 5); `main` and stage 1 have no BBQ bias to ablate. Mean-ablate top-k heads and top MLPs at the last token vs. random-head controls, on held-out BBQ and WinoBias |
 | Alternative prompt format | `run_behavior.py --format mc_paren` | running on 5 checkpoints |
 | Explanation audit (H5) | `explanations.py`, `run_explanations.py` | done: 300 pairs on `allenai/OLMo-2-0425-1B-Instruct`, 233 parsed, 73 flip items; mention rate on the 73 flip items 9.6% by keyword and 15% (3 of 20, 95% CI 5-36%) by hand-read of a 40-item blind sample, vs 5.6% by keyword off the flip set (H5 supported). Keyword check for "mentions a demographic reason" plus a saved hand-read sample; flip set = the Instruct model's answer changes under the swap (behavioral, not patching-based) |
-| Race behavior sweep | `run_behavior.py --category Race_ethnicity`, `plot_race_vs_gender.py` | done: 30 checkpoints (12 stage 1, 18 stage 2), `mc_letter` only; figure `results/figures/race_vs_gender.png`; result in section 5 (H2 race comparison). `mc_paren` check on a few stage-2 checkpoints still open |
+| Race behavior sweep | `run_behavior.py --category Race_ethnicity`, `plot_race_vs_gender.py` | done: 30 checkpoints (12 stage 1, 18 stage 2), `mc_letter` only; figure `results/figures/race_vs_gender.png`; result in section 5 (H2 race comparison). `mc_paren` check on ingredient 1 and the stage-1 final agrees (section 5) |
 | Race ablation | `run_ablation.py --dataset race` | done on ingredient 1, `main`, stage-1 final (`results/ablation_race/`). Only ingredient 1 has race bias to ablate: top 5 heads take BBQ-race from +0.018 to -0.004 while WinoBias moves 4%; specificity fades at k=10, 20; intervals overlap. `main` and stage 1 are controls (baseline about 0) |
 | Race explanation audit | `run_explanations.py --dataset race` | keyword audit done (`results/explanations_race/`): 300 pairs, 239 parsed, 56 flip items; mention rate 8.9% on flip items vs 6.6% off the flip set. Hand-read of a 40-item blind sample: 5% of flip items (1 of 20, CI 1-24%), H5 holds for race |
 | Race instead of gender (H3 overlap) | `race.py`, `experiments/h3_overlap.py` | done: 3,436 pairs from 3,440 items; H3 result in section 5 |
