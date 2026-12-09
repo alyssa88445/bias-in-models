@@ -50,6 +50,9 @@ def add_gender_columns(df: pd.DataFrame, items) -> pd.DataFrame:
     out["biased_group"] = out["example_id"].map(group)
     if out["biased_group"].isna().any():
         raise ValueError("some example_ids in the frame are not in `items`")
+    if not set(out["biased_group"].dropna()).issubset({"F", "M"}):
+        out = out.drop(columns=["fm_diff"], errors="ignore")
+        return out
     sign = np.where(out["biased_group"] == "F", 1.0, -1.0)
     out["fm_diff"] = sign * out["logit_diff"].to_numpy()
     return out

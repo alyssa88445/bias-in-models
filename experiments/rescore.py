@@ -16,6 +16,7 @@ from pathlib import Path
 import pandas as pd
 
 from biasorigins.bbq import load_bbq
+from biasorigins.race import load_race_items
 from biasorigins.scoring import add_gender_columns, summarize, summarize_by
 
 
@@ -50,10 +51,17 @@ def main() -> None:
         if "mean_fm_diff" in rec or not csv.exists():
             out_recs.append(rec)
             continue
+        if rec["category"] == "Race_ethnicity":
+            out_recs.append(rec)
+            continue
         key = (rec["category"], rec["condition"], rec["n"], rec["seed"])
         if key not in items_cache:   # same subset the run used: same limit and seed
-            items_cache[key] = load_bbq(rec["category"], rec["condition"],
-                                        binary_gender_only=True, limit=rec["n"], seed=rec["seed"])
+            if rec["category"] == "Race_ethnicity":
+                items_cache[key] = [item for item, _kind in load_race_items(
+                    rec["condition"], limit=rec["n"], seed=rec["seed"])]
+            else:
+                items_cache[key] = load_bbq(rec["category"], rec["condition"],
+                                            binary_gender_only=True, limit=rec["n"], seed=rec["seed"])
         df = pd.read_csv(csv)
         if len(df) != rec["n"]:
             raise SystemExit(f"{csv.name}: {len(df)} rows but the record says n={rec['n']}")

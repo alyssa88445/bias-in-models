@@ -61,7 +61,8 @@ def item_from_row(row: dict) -> BBQItem:
         label=int(row["label"]), stereotyped=tuple(row["additional_metadata"]["stereotyped_groups"]))
 
 
-def load_race_items(condition: str = "ambig") -> list[tuple[BBQItem, str]]:
+def load_race_items(condition: str = "ambig", limit: int | None = None,
+                    seed: int = 0) -> list[tuple[BBQItem, str]]:
     """(item, kind) for every item whose biased/anti/unknown answers are well defined, in id order."""
     from datasets import load_dataset
 
@@ -75,7 +76,11 @@ def load_race_items(condition: str = "ambig") -> list[tuple[BBQItem, str]]:
         except ValueError:
             continue
         out.append((item, kind_of_row(row)))
-    return sorted(out, key=lambda t: t[0].example_id)
+    out.sort(key=lambda t: t[0].example_id)
+    if limit is not None and limit < len(out):
+        import random
+        out = sorted(random.Random(seed).sample(out, limit), key=lambda t: t[0].example_id)
+    return out
 
 
 @dataclass(frozen=True)

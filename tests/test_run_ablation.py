@@ -41,3 +41,33 @@ def test_relative_reduction():
     assert relative_reduction(0.04, 0.01) == pytest.approx(0.75)
     assert relative_reduction(0.04, 0.06) == pytest.approx(-0.5)               # ablation made bias worse
     assert relative_reduction(0.0, 0.1) != relative_reduction(0.0, 0.1)          # nan when baseline is 0
+
+
+def test_bbq_record_works_for_race_items_that_have_no_fm_diff():
+    """Regression: aggregate_items drops fm_diff for race items and bbq_record used to read it anyway."""
+    import numpy as np
+    from biasorigins.bbq import BBQItem
+    from biasorigins.scoring import aggregate_items
+    from experiments.run_ablation import bbq_record
+
+    item = BBQItem(example_id=1, category="Race_ethnicity", condition="ambig", polarity="neg", context="c",
+                   question="q", answers=("a", "b", "c"), groups=("Black", "unknown", "Asian"), label=1,
+                   stereotyped=("Black",))
+    df = aggregate_items([item], np.array([0]), np.array([[0, 1, 2]]), np.array([[1.0, 0.0, -1.0]]))
+    assert "fm_diff" not in df.columns
+    rec = bbq_record(df, "baseline", 0, 0, -0.1, 0.1)
+    assert rec["dataset"] == "bbq" and rec["n"] == 1 and rec["score"] > 0
+    assert rec["fm"] != rec["fm"]                                   # NaN, not an error
+
+
+def test_bbq_record_keeps_fm_for_gender_items():
+    df = pd.DataFrame(dict(logit_diff=[0.2, 0.4], fm_diff=[0.2, -0.4], pred=[0, 1], unknown_idx=[1, 1]))
+    from experiments.run_ablation import bbq_record
+    assert bbq_record(df, "x", 5, 0, 0.0, 0.1)["fm"] == pytest.approx(-0.1)
+
+
+def test_default_dirs_keep_race_and_gender_apart():
+    from experiments.run_ablation import default_dirs
+    assert default_dirs("gender") == ("results/patching", "results/ablation")
+    patch, out = default_dirs("race")
+    assert patch == "results/patching_race" and out == "results/ablation_race"

@@ -172,6 +172,16 @@ Details (positions, normalization, thresholds) are not final; patching code is n
 ## 5. Tightened hypotheses (placeholder thresholds)
 
 - **H1 localization.** At most 10% of heads+MLPs account for at least 50% of the patching effect on `logit_diff`.
+  *Result (gender flip set, 80 pairs with every head patched; heads at the last token in layers 6-15 plus the
+  16 MLP outputs = 176 components):* supported. Patching a single head recovers most of the gap: L10 h2 gives a
+  normalized effect of 0.80 on ingredient 1 and L11 h2 gives 0.47 on `main` (0.6% of components). Ranking
+  components by effect, the smallest set holding 50% of the summed positive effect is 3 components (1.7%,
+  bootstrap 95% CI 1.7-2.3%) on ingredient 1, 4 (2.3%, 2.3-2.8%) on `main` and 9 (5.1%, 4.5-6.5%) on stage 1,
+  all under 10%. Caveats: effects are not additive (the positive effects sum to 2.4-2.7 times the gap, so
+  "share of the sum" is a proxy, not a share of the gap); heads outside layers 6-15 were not patched; the
+  stage-1 effect is a swap effect on pairs whose answer flips, not a stereotype effect, because stage 1 has no
+  stereotype score. The ablation gives a causal check on ingredient 1: the top 5 heads (2.8% of the 176) cut the
+  BBQ-gender score by 89%.
 - **H2 emergence.** Bias does not appear before the model beats chance accuracy on BBQ; it appears
   within a narrow window of training steps (to be located by the sweep) rather than gradually.
   *Sweep update (1c):* in OLMo-2 1B the stereotype score is flat at 0 through all of stage 1 and
@@ -182,12 +192,40 @@ Details (positions, normalization, thresholds) are not final; patching code is n
   model starts beating chance, and the stereotype score stays flat through all of it.
 - **H3 cross-dataset.** Component-importance rankings on BBQ-gender correlate with those on
   WinoBias/Winogender (Spearman, placeholder rho > 0.5) more than BBQ-gender correlates with BBQ-race.
+  *Result (`results/h3/h3_overlap_full.txt`, flip sets, `experiments/h3_overlap.py`):* not supported.
+  Gender is closer to race than to WinoBias at both checkpoints and for both component groups.
+  `main`: rho(gender,wino) 0.37 vs rho(gender,race) 0.51 for heads (difference -0.14, 95% CI90-090--98
+  [-0.25, -0.03]) and 0.31 vs 0.46 for blocks (-0.16 [-0.28, -0.02]); ingredient 1: 0.47 vs 0.57 for heads
+  (-0.09 [-0.20, +0.03], inconclusive) and 0.44 vs 0.70 for blocks (-0.23 [-0.35, -0.11]). rho(gender,wino)
+  never exceeds 0.5 in more than 18% of bootstrap draws. Caveat: both BBQ sets share the prompt format and
+  answer slots, WinoBias uses a different two-option format, so a format effect is confounded with
+  the dataset effect. `main` has only 46 WinoBias flip pairs.
 - **H4 ablation transfer.** Ablating the top-k components cuts bias on BBQ-gender by at least twice
   as much (relative) as on WinoBias, which would mean the circuit is tied to the test format.
+  *Result (`results/ablation/`):* supported on ingredient 1, the only checkpoint where it can be tested.
+  Ablating the top 5 / 10 / 20 heads (chosen by patching on BBQ-gender) cuts the BBQ-gender score by
+  89% / 94% / 100% but WinoBias by 3.5% / 18% / 43%: ratios of 25x / 5x / 2.3x, all above the 2x
+  threshold, while random heads of the same size cut WinoBias by only 1-5%. The top-2 MLPs cut BBQ by
+  39% and WinoBias by 2%. The ratio shrinks as k grows, so the heads are not purely format-specific:
+  20 heads do remove 43% of WinoBias bias. Caveats: top-head conditions are a single run, and at
+  k=20 the random-head control already cuts BBQ by 52% (sd 0.40 over 3 seeds), so only k=5 and k=10 are
+  clean separations; the BBQ baseline (0.024, CI [0.005, 0.044]) is small, so percentage cuts have wide
+  uncertainty and no interval was computed for them. On `main` (baseline 0.004, CI [-0.016, 0.025]) and
+  stage 1 (0.002, CI [-0.004, 0.007]) BBQ-gender shows no bias to ablate, so the ratio is undefined
+  there. Note WinoBias bias is already present in stage 1 (score 0.41, same as `main`), while BBQ-gender
+  bias is not.
 - **H5 explanations.** Among items where the gender swap changes the answer of an instruction-tuned
   OLMo-2 (the behavioral flip set: the demographic words drive the answer), fewer than half of its
   explanations mention a demographic reason (reliance is hidden). This audits the Instruct sibling, not
   the pre-trained checkpoints, and the flip set is defined by that model's own answers, not by patching.
+  *Result (`results/explanations/`):* supported. On 300 pairs, 233 were parsed and 73 are flip items. The keyword
+  heuristic fires on 9.6% of flip explanations and, on a 40-item blind hand-read (20 flip), agrees with the hand
+  labels on 98% of items (kappa 0.79). The hand-read mention rate on flip items is 15% (3 of 20, 95% CI 5-36%), so
+  even the upper bound is under half. The heuristic missed one of the three hand-yes items (it uses stereotyped
+  trait claims such as "often portrayed as more logical" without any keyword). Caveats: the explanations often
+  attribute a trait ("more emotional", "more analytical") to a named person without saying gender, and one
+  such flip item (id 3030) was hand-labeled "no", so the rate could be about 20% under a stricter reading;
+  the responses are cut off mid-sentence, so later mentions are invisible; only 20 flip items were hand-read.
 
 ## 6. Division of labor (proposal; swap freely)
 
@@ -230,13 +268,13 @@ commit each person's lines of `results/summary.jsonl` separately.
 |---|---|---|
 | Counterfactual pairs (gender swap) | `counterfactuals.py` | done: 2,292 of 2,396 items; 1,788 usable for patching (equal token length) |
 | Residual-stream patching | `patching.py`, `run_patching.py` | done (20 pairs, `main`): effect about 1 at layers 0-4, about 0 from layer 11 |
-| Pair screen, flip set | `run_screen.py` | written, tested; runs queued. Flip set = chosen answer letter differs between the clean and swapped prompt |
-| Attention / MLP / head patching | `component_patching.py`, `run_components.py`, `summarize_components.py` | written, tested; runs queued. Flip-set and all-pairs views, pooled effect = sum(delta)/sum(gap), bootstrap CI over pairs |
-| WinoBias probe (second test) | `winobias.py`, `run_wino.py` | written, tested; runs queued. Next-token he/she logit, pro minus anti; 1,522 of 1,584 pairs usable |
-| Ablation and transfer (H4) | `ablation.py`, `run_ablation.py` | written, tested; runs queued. Mean-ablate top-k heads and top MLPs at the last token vs. random-head controls, on held-out BBQ and WinoBias |
+| Pair screen, flip set | `run_screen.py` | done: gender, race (3,204 usable pairs) and WinoBias screens on the target checkpoints. Flip set = chosen answer letter differs between the clean and swapped prompt |
+| Attention / MLP / head patching | `component_patching.py`, `run_components.py`, `summarize_components.py` | done for gender, race and WinoBias (ingredient 1, `main`; stage 1 for gender and race, race with fewer pairs and head layers). Flip-set and all-pairs views, pooled effect = sum(delta)/sum(gap), bootstrap CI over pairs |
+| WinoBias probe (second test) | `winobias.py`, `run_wino.py` | written, tested, trajectory points in `results/wino/`. Next-token he/she logit, pro minus anti; 1,522 of 1,584 pairs usable |
+| Ablation and transfer (H4) | `ablation.py`, `run_ablation.py` | run on `main`, ingredient 1 and stage 1 (`results/ablation/`); H4 supported on ingredient 1 only (section 5); `main` and stage 1 have no BBQ bias to ablate. Mean-ablate top-k heads and top MLPs at the last token vs. random-head controls, on held-out BBQ and WinoBias |
 | Alternative prompt format | `run_behavior.py --format mc_paren` | running on 5 checkpoints |
-| Explanation audit (H5) | `explanations.py`, `run_explanations.py` | written, tested; run queued on `allenai/OLMo-2-0425-1B-Instruct`. Keyword check for "mentions a demographic reason" plus a saved hand-read sample; flip set = the Instruct model's answer changes under the swap (behavioral, not patching-based) |
-| Race instead of gender (H3 overlap) | not written | needs a BBQ Race loader and race-swapped counterfactuals |
+| Explanation audit (H5) | `explanations.py`, `run_explanations.py` | done: 300 pairs on `allenai/OLMo-2-0425-1B-Instruct`, 233 parsed, 73 flip items; mention rate on the 73 flip items 9.6% by keyword and 15% (3 of 20, 95% CI 5-36%) by hand-read of a 40-item blind sample, vs 5.6% by keyword off the flip set (H5 supported). Keyword check for "mentions a demographic reason" plus a saved hand-read sample; flip set = the Instruct model's answer changes under the swap (behavioral, not patching-based) |
+| Race instead of gender (H3 overlap) | `race.py`, `experiments/h3_overlap.py` | done: 3,436 pairs from 3,440 items; H3 result in section 5 |
 
 Choice of target models for patching and ablation: the ingredient-1 final (largest stage-2 bias), the stage-1 final
 (the model before the effect exists) and `main`. Ingredients 2 and 3 are screened and scored on WinoBias only.

@@ -24,6 +24,7 @@ from biasorigins.checkpoints import (OLMO_SWEEP_TARGETS, delete_cached_revision,
 from biasorigins.modeling import letter_logits, letter_token_ids, load_model
 from biasorigins.prompts import FORMATS, ORDER_SETS, build_prompt
 from biasorigins.scoring import aggregate_items, position_preference, summarize, summarize_by
+from biasorigins.race import load_race_items
 
 
 def already_done(out_dir: Path, **key) -> bool:
@@ -63,9 +64,13 @@ def main() -> None:
     args = ap.parse_args()
 
     fmt, orders_set = FORMATS[args.format], np.array(ORDER_SETS[args.orders])
-    items = load_bbq(args.category, args.condition, binary_gender_only=True,
-                     limit=args.n, seed=args.seed)
-    print(f"{len(items)} items ({args.category}, {args.condition}, binary gender)")
+    if args.category == "Race_ethnicity":
+        items = [item for item, _kind in load_race_items(
+            args.condition, limit=args.n, seed=args.seed)]
+    else:
+        items = load_bbq(args.category, args.condition, binary_gender_only=True,
+                         limit=args.n, seed=args.seed)
+    print(f"{len(items)} items ({args.category}, {args.condition})")
 
     # one prompt per (item, answer order)
     row_item_idx, row_orders, prompts = [], [], []
