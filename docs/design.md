@@ -176,12 +176,14 @@ Details (positions, normalization, thresholds) are not final; patching code is n
   16 MLP outputs = 176 components):* supported. Patching a single head recovers most of the gap: L10 h2 gives a
   normalized effect of 0.80 on ingredient 1 and L11 h2 gives 0.47 on `main` (0.6% of components). Ranking
   components by effect, the smallest set holding 50% of the summed positive effect is 3 components (1.7%,
-  bootstrap 95% CI 1.7-2.3%) on ingredient 1, 4 (2.3%, 2.3-2.8%) on `main` and 9 (5.1%, 4.5-6.5%) on stage 1,
-  all under 10%. Caveats: effects are not additive (the positive effects sum to 2.4-2.7 times the gap, so
+  bootstrap 95% CI 1.7-2.3%) on ingredient 1, 4 (2.3%, 2.3-2.8%) on `main` and 9 (5.1%, 4.5-6.8%) on stage 1,
+  all under 10%. Caveats: effects are not additive (the positive effects sum to 1.9-2.7 times the gap, so
   "share of the sum" is a proxy, not a share of the gap); heads outside layers 6-15 were not patched; the
   stage-1 effect is a swap effect on pairs whose answer flips, not a stereotype effect, because stage 1 has no
   stereotype score. The ablation gives a causal check on ingredient 1: the top 5 heads (2.8% of the 176) cut the
-  BBQ-gender score by 89%.
+  BBQ-gender score by 89%. Reproduce with `python -m experiments.h1_concentration --revisions ...`.
+  *Race (same script, `--dataset race`, 80 flip pairs with heads):* also supported, 4 components (2.3%) on
+  ingredient 1, 3 (1.7%) on `main` and 5 of 112 (4.5%) on stage 1; the same heads lead (L10.H2, L11.H2).
 - **H2 race comparison (full sweep, 30 checkpoints, `mc_letter` only; `results/race*/`, figure
   `results/figures/race_vs_gender.png`).** Race is flat at about 0 through all of stage 1 (12 checkpoints, every
   interval spans zero) and at `main` (+0.005, CI -0.008 to +0.017, vs gender +0.022). In stage 2 it rises in the
@@ -297,6 +299,7 @@ commit each person's lines of `results/summary.jsonl` separately.
 | Pair screen, flip set | `run_screen.py` | done: gender, race (3,204 usable pairs) and WinoBias screens on the target checkpoints. Flip set = chosen answer letter differs between the clean and swapped prompt |
 | Attention / MLP / head patching | `component_patching.py`, `run_components.py`, `summarize_components.py` | done for gender, race and WinoBias (ingredient 1, `main`; stage 1 for gender and race, race with fewer pairs and head layers). Flip-set and all-pairs views, pooled effect = sum(delta)/sum(gap), bootstrap CI over pairs |
 | WinoBias probe (second test) | `winobias.py`, `run_wino.py` | written, tested, trajectory points in `results/wino/`. Next-token he/she logit, pro minus anti; 1,522 of 1,584 pairs usable |
+| H1 concentration | `h1_concentration.py` | done for gender and race (`results/patching*/h1_concentration.csv`): 1.7-5.1% of components hold half the positive effect; H1 supported (section 5) |
 | Ablation and transfer (H4) | `ablation.py`, `run_ablation.py` | run on `main`, ingredient 1 and stage 1 (`results/ablation/`); H4 supported on ingredient 1 only (section 5); `main` and stage 1 have no BBQ bias to ablate. Mean-ablate top-k heads and top MLPs at the last token vs. random-head controls, on held-out BBQ and WinoBias |
 | Alternative prompt format | `run_behavior.py --format mc_paren` | running on 5 checkpoints |
 | Explanation audit (H5) | `explanations.py`, `run_explanations.py` | done: 300 pairs on `allenai/OLMo-2-0425-1B-Instruct`, 233 parsed, 73 flip items; mention rate on the 73 flip items 9.6% by keyword and 15% (3 of 20, 95% CI 5-36%) by hand-read of a 40-item blind sample, vs 5.6% by keyword off the flip set (H5 supported). Keyword check for "mentions a demographic reason" plus a saved hand-read sample; flip set = the Instruct model's answer changes under the swap (behavioral, not patching-based) |

@@ -20,6 +20,7 @@ python -m experiments.summarize_components --model allenai/OLMo-2-0425-1B \
 python -m experiments.run_ablation --model allenai/OLMo-2-0425-1B \
   --revision main --dataset gender          # reads results/patching, writes results/ablation
 python -m experiments.run_explanations --dataset gender --n-pairs 300   # writes results/explanations
+python -m experiments.h1_concentration --revisions main stage2-ingredient1-step23852-tokens51B   # H1: components holding half the effect (--dataset race for race)
 ```
 
 Race behavior and counterfactual experiments use the same scoring and patching pipeline:
