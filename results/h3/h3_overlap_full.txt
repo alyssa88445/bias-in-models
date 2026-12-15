@@ -1,4 +1,10 @@
 
+=== stage1-step1907359-tokens4001B === datasets with results: gender, race
+  [heads ] gender vs race: rho +0.33 [+0.09, +0.44]  noise-corrected +0.58  reliability 0.47/0.67  top-10 overlap 6/10  (96 components, 80/100 pairs)
+  [blocks] gender vs race: rho +0.47 [+0.23, +0.60]  noise-corrected +0.64  reliability 0.73/0.73  top-10 overlap 4/10  (64 components, 187/150 pairs)
+  H3 first half (gender vs WinoBias) not testable: no WinoBias component results (--wino-dir). Only gender vs race is shown.
+  (no results for: wino)
+
 === main === datasets with results: gender, race, wino
   [heads ] gender vs race: rho +0.51 [+0.42, +0.57]  noise-corrected +0.56  reliability 0.90/0.91  top-10 overlap 8/10  (160 components, 80/80 pairs)
   [heads ] gender vs wino: rho +0.37 [+0.28, +0.42]  noise-corrected +0.41  reliability 0.90/0.89  top-10 overlap 6/10  (160 components, 80/46 pairs)

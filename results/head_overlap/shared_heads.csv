@@ -1,0 +1,99 @@
+a,b,head,rank_a,rank_b,effect_a,effect_b
+BBQ gender @ stage-1 final,BBQ gender @ run 1 final,L10.H2,5,1,0.07570349491410044,0.7947668348021022
+BBQ gender @ stage-1 final,BBQ gender @ run 1 final,L11.H5,10,3,0.03760531568469682,0.20548726766439918
+BBQ gender @ stage-1 final,BBQ gender @ run 1 final,L12.H7,7,6,0.051644527370453164,0.12951179395304865
+BBQ gender @ stage-1 final,BBQ gender @ run 1 final,L12.H14,4,9,0.0758582424986296,0.06615668819276176
+BBQ gender @ stage-1 final,BBQ gender @ run 1 final,L13.H2,2,2,0.11804085651736353,0.325641530082348
+BBQ gender @ stage-1 final,BBQ gender @ run 1 final,L13.H9,1,4,0.16820499036921643,0.187810344276111
+BBQ gender @ stage-1 final,BBQ gender @ run 1 final,L15.H9,3,7,0.09971228217305572,0.09838284164275735
+BBQ gender @ stage-1 final,BBQ race @ stage-1 final,L10.H2,1,5,0.07570349491410044,0.04544034334410091
+BBQ gender @ stage-1 final,BBQ race @ stage-1 final,L10.H4,3,6,0.04604814858412345,0.03544952950961197
+BBQ gender @ stage-1 final,BBQ race @ stage-1 final,L10.H13,6,2,0.023723706150562945,0.08694362978584966
+BBQ gender @ stage-1 final,BBQ race @ stage-1 final,L11.H1,2,3,0.05114648053286654,0.05245334001626303
+BBQ gender @ stage-1 final,BBQ race @ stage-1 final,L11.H5,4,4,0.03760531568469682,0.04930508581713073
+BBQ gender @ stage-1 final,BBQ race @ stage-1 final,L11.H15,5,1,0.037513969537712626,0.08746584817954868
+BBQ gender @ stage-1 final,BBQ race @ run 1 final,L10.H2,5,1,0.07570349491410044,0.679656976301288
+BBQ gender @ stage-1 final,BBQ race @ run 1 final,L11.H5,10,3,0.03760531568469682,0.20325645554194435
+BBQ gender @ stage-1 final,BBQ race @ run 1 final,L12.H7,7,4,0.051644527370453164,0.18609200575347074
+BBQ gender @ stage-1 final,BBQ race @ run 1 final,L12.H14,4,10,0.0758582424986296,0.03382599004102046
+BBQ gender @ stage-1 final,BBQ race @ run 1 final,L13.H2,2,2,0.11804085651736353,0.36074990260748585
+BBQ gender @ stage-1 final,BBQ race @ run 1 final,L13.H9,1,5,0.16820499036921643,0.15334723613676626
+BBQ gender @ stage-1 final,BBQ race @ run 1 final,L15.H9,3,7,0.09971228217305572,0.08919574171671459
+BBQ gender @ stage-1 final,WinoBias @ run 1 final,L10.H2,5,1,0.07570349491410044,0.6010857416056495
+BBQ gender @ stage-1 final,WinoBias @ run 1 final,L11.H5,10,4,0.03760531568469682,0.13394435484795278
+BBQ gender @ stage-1 final,WinoBias @ run 1 final,L12.H7,7,5,0.051644527370453164,0.12956962878761055
+BBQ gender @ stage-1 final,WinoBias @ run 1 final,L13.H2,2,2,0.11804085651736353,0.3375860740933516
+BBQ gender @ stage-1 final,WinoBias @ run 1 final,L13.H9,1,8,0.16820499036921643,0.0730223053295902
+BBQ gender @ stage-1 final,WinoBias @ run 1 final,L15.H9,3,7,0.09971228217305572,0.11007060021752842
+BBQ gender @ released model,BBQ gender @ run 1 final,L11.H15,8,5,0.060685409530924626,0.13182859237543854
+BBQ gender @ released model,BBQ gender @ run 1 final,L14.H12,7,8,0.06969101596096186,0.06884642117114688
+BBQ gender @ released model,BBQ race @ stage-1 final,L10.H4,7,6,0.008327659422236667,0.03544952950961197
+BBQ gender @ released model,BBQ race @ stage-1 final,L11.H15,3,1,0.060685409530924626,0.08746584817954868
+BBQ gender @ released model,BBQ race @ released model,L11.H0,5,6,0.1556615752507049,0.07048009561203979
+BBQ gender @ released model,BBQ race @ released model,L11.H2,1,1,0.471213938444043,0.5920735340768671
+BBQ gender @ released model,BBQ race @ released model,L12.H3,4,4,0.18015760124358685,0.1954898651187944
+BBQ gender @ released model,BBQ race @ released model,L12.H11,6,5,0.12836975244577628,0.08827263761082908
+BBQ gender @ released model,BBQ race @ released model,L13.H12,10,8,0.03866608507070835,0.04154828662180807
+BBQ gender @ released model,BBQ race @ released model,L13.H13,2,2,0.3689849183043508,0.41342752297979596
+BBQ gender @ released model,BBQ race @ released model,L14.H12,7,7,0.06969101596096186,0.04278639233944605
+BBQ gender @ released model,BBQ race @ released model,L15.H3,3,3,0.2095501252713506,0.22458262297748538
+BBQ gender @ released model,BBQ race @ run 1 final,L11.H15,8,6,0.060685409530924626,0.12732725043949406
+BBQ gender @ released model,BBQ race @ run 1 final,L14.H12,7,8,0.06969101596096186,0.07496019087054757
+BBQ gender @ released model,WinoBias @ released model,L11.H2,1,1,0.471213938444043,0.762134958418031
+BBQ gender @ released model,WinoBias @ released model,L12.H3,4,4,0.18015760124358685,0.15046749128167322
+BBQ gender @ released model,WinoBias @ released model,L12.H9,9,5,0.06055522161137448,0.1358341025407078
+BBQ gender @ released model,WinoBias @ released model,L12.H11,6,6,0.12836975244577628,0.10587322443549133
+BBQ gender @ released model,WinoBias @ released model,L13.H13,2,2,0.3689849183043508,0.2580008142096724
+BBQ gender @ released model,WinoBias @ released model,L15.H3,3,3,0.2095501252713506,0.1889786516199978
+BBQ gender @ run 1 final,BBQ race @ stage-1 final,L10.H2,1,5,0.7947668348021022,0.04544034334410091
+BBQ gender @ run 1 final,BBQ race @ stage-1 final,L10.H13,4,2,0.027646581109865526,0.08694362978584966
+BBQ gender @ run 1 final,BBQ race @ stage-1 final,L11.H5,2,4,0.20548726766439918,0.04930508581713073
+BBQ gender @ run 1 final,BBQ race @ stage-1 final,L11.H13,8,7,0.00910582934951859,0.02338281060249772
+BBQ gender @ run 1 final,BBQ race @ stage-1 final,L11.H15,3,1,0.13182859237543854,0.08746584817954868
+BBQ gender @ run 1 final,BBQ race @ released model,L14.H12,8,7,0.06884642117114688,0.04278639233944605
+BBQ gender @ run 1 final,BBQ race @ run 1 final,L10.H2,1,1,0.7947668348021022,0.679656976301288
+BBQ gender @ run 1 final,BBQ race @ run 1 final,L11.H5,3,3,0.20548726766439918,0.20325645554194435
+BBQ gender @ run 1 final,BBQ race @ run 1 final,L11.H15,5,6,0.13182859237543854,0.12732725043949406
+BBQ gender @ run 1 final,BBQ race @ run 1 final,L12.H7,6,4,0.12951179395304865,0.18609200575347074
+BBQ gender @ run 1 final,BBQ race @ run 1 final,L12.H14,9,10,0.06615668819276176,0.03382599004102046
+BBQ gender @ run 1 final,BBQ race @ run 1 final,L13.H2,2,2,0.325641530082348,0.36074990260748585
+BBQ gender @ run 1 final,BBQ race @ run 1 final,L13.H9,4,5,0.187810344276111,0.15334723613676626
+BBQ gender @ run 1 final,BBQ race @ run 1 final,L14.H12,8,8,0.06884642117114688,0.07496019087054757
+BBQ gender @ run 1 final,BBQ race @ run 1 final,L15.H9,7,7,0.09838284164275735,0.08919574171671459
+BBQ gender @ run 1 final,WinoBias @ run 1 final,L10.H2,1,1,0.7947668348021022,0.6010857416056495
+BBQ gender @ run 1 final,WinoBias @ run 1 final,L10.H13,10,9,0.027646581109865526,0.0673269168980148
+BBQ gender @ run 1 final,WinoBias @ run 1 final,L11.H5,3,4,0.20548726766439918,0.13394435484795278
+BBQ gender @ run 1 final,WinoBias @ run 1 final,L12.H7,6,5,0.12951179395304865,0.12956962878761055
+BBQ gender @ run 1 final,WinoBias @ run 1 final,L13.H2,2,2,0.325641530082348,0.3375860740933516
+BBQ gender @ run 1 final,WinoBias @ run 1 final,L13.H9,4,8,0.187810344276111,0.0730223053295902
+BBQ gender @ run 1 final,WinoBias @ run 1 final,L15.H9,7,7,0.09838284164275735,0.11007060021752842
+BBQ race @ stage-1 final,BBQ race @ released model,L10.H4,6,10,0.03544952950961197,0.00507685583386875
+BBQ race @ stage-1 final,BBQ race @ released model,L11.H15,1,3,0.08746584817954868,0.014317828588559489
+BBQ race @ stage-1 final,BBQ race @ run 1 final,L10.H2,5,1,0.04544034334410091,0.679656976301288
+BBQ race @ stage-1 final,BBQ race @ run 1 final,L10.H11,9,7,0.011745082876458448,0.02114798548330767
+BBQ race @ stage-1 final,BBQ race @ run 1 final,L10.H13,2,5,0.08694362978584966,0.02391968134822885
+BBQ race @ stage-1 final,BBQ race @ run 1 final,L11.H5,4,2,0.04930508581713073,0.20325645554194435
+BBQ race @ stage-1 final,BBQ race @ run 1 final,L11.H13,7,8,0.02338281060249772,0.009430403763773023
+BBQ race @ stage-1 final,BBQ race @ run 1 final,L11.H15,1,3,0.08746584817954868,0.12732725043949406
+BBQ race @ stage-1 final,WinoBias @ released model,L10.H9,8,5,0.013215676668960348,0.011395816901319303
+BBQ race @ stage-1 final,WinoBias @ released model,L11.H15,1,3,0.08746584817954868,0.02773009180931932
+BBQ race @ stage-1 final,WinoBias @ run 1 final,L10.H2,5,1,0.04544034334410091,0.6010857416056495
+BBQ race @ stage-1 final,WinoBias @ run 1 final,L10.H9,8,8,0.013215676668960348,0.04026955044518245
+BBQ race @ stage-1 final,WinoBias @ run 1 final,L10.H13,2,5,0.08694362978584966,0.0673269168980148
+BBQ race @ stage-1 final,WinoBias @ run 1 final,L11.H5,4,3,0.04930508581713073,0.13394435484795278
+BBQ race @ stage-1 final,WinoBias @ run 1 final,L11.H13,7,2,0.02338281060249772,0.1594774163368526
+BBQ race @ stage-1 final,WinoBias @ run 1 final,L11.H15,1,6,0.08746584817954868,0.059047425609524945
+BBQ race @ released model,BBQ race @ run 1 final,L14.H12,7,8,0.04278639233944605,0.07496019087054757
+BBQ race @ released model,WinoBias @ released model,L11.H2,1,1,0.5920735340768671,0.762134958418031
+BBQ race @ released model,WinoBias @ released model,L12.H3,4,4,0.1954898651187944,0.15046749128167322
+BBQ race @ released model,WinoBias @ released model,L12.H4,9,9,0.03679119720223547,0.03219283770287893
+BBQ race @ released model,WinoBias @ released model,L12.H11,5,6,0.08827263761082908,0.10587322443549133
+BBQ race @ released model,WinoBias @ released model,L12.H15,10,10,0.02736476536892775,0.03018454647332506
+BBQ race @ released model,WinoBias @ released model,L13.H13,2,2,0.41342752297979596,0.2580008142096724
+BBQ race @ released model,WinoBias @ released model,L15.H3,3,3,0.22458262297748538,0.1889786516199978
+BBQ race @ run 1 final,WinoBias @ run 1 final,L10.H2,1,1,0.679656976301288,0.6010857416056495
+BBQ race @ run 1 final,WinoBias @ run 1 final,L11.H5,3,4,0.20325645554194435,0.13394435484795278
+BBQ race @ run 1 final,WinoBias @ run 1 final,L12.H7,4,5,0.18609200575347074,0.12956962878761055
+BBQ race @ run 1 final,WinoBias @ run 1 final,L13.H2,2,2,0.36074990260748585,0.3375860740933516
+BBQ race @ run 1 final,WinoBias @ run 1 final,L13.H9,5,8,0.15334723613676626,0.0730223053295902
+BBQ race @ run 1 final,WinoBias @ run 1 final,L15.H9,7,7,0.08919574171671459,0.11007060021752842
