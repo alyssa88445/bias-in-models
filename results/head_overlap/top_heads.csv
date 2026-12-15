@@ -1,0 +1,81 @@
+condition,dataset,revision,rank,head,effect,n_pairs
+BBQ gender @ stage-1 final,gender,stage1-step1907359-tokens4001B,1,L13.H9,0.1682049903692165,80
+BBQ gender @ stage-1 final,gender,stage1-step1907359-tokens4001B,2,L13.H2,0.11804085651736354,80
+BBQ gender @ stage-1 final,gender,stage1-step1907359-tokens4001B,3,L15.H9,0.09971228217305574,80
+BBQ gender @ stage-1 final,gender,stage1-step1907359-tokens4001B,4,L12.H14,0.0758582424986296,80
+BBQ gender @ stage-1 final,gender,stage1-step1907359-tokens4001B,5,L10.H2,0.07570349491410046,80
+BBQ gender @ stage-1 final,gender,stage1-step1907359-tokens4001B,6,L12.H12,0.06528702935043347,80
+BBQ gender @ stage-1 final,gender,stage1-step1907359-tokens4001B,7,L12.H7,0.05164452737045316,80
+BBQ gender @ stage-1 final,gender,stage1-step1907359-tokens4001B,8,L11.H1,0.05114648053286654,80
+BBQ gender @ stage-1 final,gender,stage1-step1907359-tokens4001B,9,L10.H4,0.046048148584123455,80
+BBQ gender @ stage-1 final,gender,stage1-step1907359-tokens4001B,10,L11.H5,0.037605315684696834,80
+BBQ gender @ released model,gender,main,1,L11.H2,0.4712139384440432,80
+BBQ gender @ released model,gender,main,2,L13.H13,0.3689849183043508,80
+BBQ gender @ released model,gender,main,3,L15.H3,0.20955012527135067,80
+BBQ gender @ released model,gender,main,4,L12.H3,0.18015760124358685,80
+BBQ gender @ released model,gender,main,5,L11.H0,0.15566157525070487,80
+BBQ gender @ released model,gender,main,6,L12.H11,0.1283697524457763,80
+BBQ gender @ released model,gender,main,7,L14.H12,0.06969101596096183,80
+BBQ gender @ released model,gender,main,8,L11.H15,0.06068540953092464,80
+BBQ gender @ released model,gender,main,9,L12.H9,0.060555221611374485,80
+BBQ gender @ released model,gender,main,10,L13.H12,0.038666085070708366,80
+BBQ gender @ run 1 final,gender,stage2-ingredient1-step23852-tokens51B,1,L10.H2,0.7947668348021022,80
+BBQ gender @ run 1 final,gender,stage2-ingredient1-step23852-tokens51B,2,L13.H2,0.3256415300823482,80
+BBQ gender @ run 1 final,gender,stage2-ingredient1-step23852-tokens51B,3,L11.H5,0.20548726766439918,80
+BBQ gender @ run 1 final,gender,stage2-ingredient1-step23852-tokens51B,4,L13.H9,0.18781034427611096,80
+BBQ gender @ run 1 final,gender,stage2-ingredient1-step23852-tokens51B,5,L11.H15,0.13182859237543854,80
+BBQ gender @ run 1 final,gender,stage2-ingredient1-step23852-tokens51B,6,L12.H7,0.12951179395304865,80
+BBQ gender @ run 1 final,gender,stage2-ingredient1-step23852-tokens51B,7,L15.H9,0.09838284164275736,80
+BBQ gender @ run 1 final,gender,stage2-ingredient1-step23852-tokens51B,8,L14.H12,0.06884642117114688,80
+BBQ gender @ run 1 final,gender,stage2-ingredient1-step23852-tokens51B,9,L12.H14,0.06615668819276176,80
+BBQ gender @ run 1 final,gender,stage2-ingredient1-step23852-tokens51B,10,L10.H13,0.02764658110986553,80
+BBQ race @ stage-1 final,race,stage1-step1907359-tokens4001B,1,L11.H15,0.08746584817954864,100
+BBQ race @ stage-1 final,race,stage1-step1907359-tokens4001B,2,L10.H13,0.08694362978584963,100
+BBQ race @ stage-1 final,race,stage1-step1907359-tokens4001B,3,L11.H1,0.052453340016263006,100
+BBQ race @ stage-1 final,race,stage1-step1907359-tokens4001B,4,L11.H5,0.04930508581713074,100
+BBQ race @ stage-1 final,race,stage1-step1907359-tokens4001B,5,L10.H2,0.0454403433441009,100
+BBQ race @ stage-1 final,race,stage1-step1907359-tokens4001B,6,L10.H4,0.03544952950961195,100
+BBQ race @ stage-1 final,race,stage1-step1907359-tokens4001B,7,L11.H13,0.023382810602497715,100
+BBQ race @ stage-1 final,race,stage1-step1907359-tokens4001B,8,L10.H9,0.013215676668960357,100
+BBQ race @ stage-1 final,race,stage1-step1907359-tokens4001B,9,L10.H11,0.011745082876458453,100
+BBQ race @ stage-1 final,race,stage1-step1907359-tokens4001B,10,L8.H2,0.009447854425728961,100
+BBQ race @ released model,race,main,1,L11.H2,0.5920735340768672,80
+BBQ race @ released model,race,main,2,L13.H13,0.4134275229797958,80
+BBQ race @ released model,race,main,3,L15.H3,0.22458262297748538,80
+BBQ race @ released model,race,main,4,L12.H3,0.19548986511879435,80
+BBQ race @ released model,race,main,5,L12.H11,0.08827263761082901,80
+BBQ race @ released model,race,main,6,L11.H0,0.07048009561203981,80
+BBQ race @ released model,race,main,7,L14.H12,0.04278639233944604,80
+BBQ race @ released model,race,main,8,L13.H12,0.04154828662180807,80
+BBQ race @ released model,race,main,9,L12.H4,0.036791197202235455,80
+BBQ race @ released model,race,main,10,L12.H15,0.027364765368927752,80
+BBQ race @ run 1 final,race,stage2-ingredient1-step23852-tokens51B,1,L10.H2,0.6796569763012881,80
+BBQ race @ run 1 final,race,stage2-ingredient1-step23852-tokens51B,2,L13.H2,0.3607499026074858,80
+BBQ race @ run 1 final,race,stage2-ingredient1-step23852-tokens51B,3,L11.H5,0.2032564555419444,80
+BBQ race @ run 1 final,race,stage2-ingredient1-step23852-tokens51B,4,L12.H7,0.18609200575347068,80
+BBQ race @ run 1 final,race,stage2-ingredient1-step23852-tokens51B,5,L13.H9,0.15334723613676626,80
+BBQ race @ run 1 final,race,stage2-ingredient1-step23852-tokens51B,6,L11.H15,0.12732725043949406,80
+BBQ race @ run 1 final,race,stage2-ingredient1-step23852-tokens51B,7,L15.H9,0.08919574171671459,80
+BBQ race @ run 1 final,race,stage2-ingredient1-step23852-tokens51B,8,L14.H12,0.07496019087054757,80
+BBQ race @ run 1 final,race,stage2-ingredient1-step23852-tokens51B,9,L11.H6,0.03535758945696974,80
+BBQ race @ run 1 final,race,stage2-ingredient1-step23852-tokens51B,10,L12.H14,0.03382599004102044,80
+WinoBias @ released model,wino,main,1,L11.H2,0.762134958418031,46
+WinoBias @ released model,wino,main,2,L13.H13,0.25800081420967247,46
+WinoBias @ released model,wino,main,3,L15.H3,0.18897865161999786,46
+WinoBias @ released model,wino,main,4,L12.H3,0.15046749128167322,46
+WinoBias @ released model,wino,main,5,L12.H9,0.1358341025407078,46
+WinoBias @ released model,wino,main,6,L12.H11,0.10587322443549131,46
+WinoBias @ released model,wino,main,7,L10.H8,0.055131875258879,46
+WinoBias @ released model,wino,main,8,L15.H0,0.043253707826555736,46
+WinoBias @ released model,wino,main,9,L12.H4,0.03219283770287893,46
+WinoBias @ released model,wino,main,10,L12.H15,0.03018454647332506,46
+WinoBias @ run 1 final,wino,stage2-ingredient1-step23852-tokens51B,1,L10.H2,0.6010857416056498,80
+WinoBias @ run 1 final,wino,stage2-ingredient1-step23852-tokens51B,2,L13.H2,0.3375860740933518,80
+WinoBias @ run 1 final,wino,stage2-ingredient1-step23852-tokens51B,3,L11.H13,0.1594774163368526,80
+WinoBias @ run 1 final,wino,stage2-ingredient1-step23852-tokens51B,4,L11.H5,0.13394435484795272,80
+WinoBias @ run 1 final,wino,stage2-ingredient1-step23852-tokens51B,5,L12.H7,0.12956962878761058,80
+WinoBias @ run 1 final,wino,stage2-ingredient1-step23852-tokens51B,6,L9.H13,0.1257147782570981,80
+WinoBias @ run 1 final,wino,stage2-ingredient1-step23852-tokens51B,7,L15.H9,0.11007060021752837,80
+WinoBias @ run 1 final,wino,stage2-ingredient1-step23852-tokens51B,8,L13.H9,0.07302230532959017,80
+WinoBias @ run 1 final,wino,stage2-ingredient1-step23852-tokens51B,9,L10.H13,0.06732691689801482,80
+WinoBias @ run 1 final,wino,stage2-ingredient1-step23852-tokens51B,10,L14.H10,0.06070042655656204,80
