@@ -5,6 +5,8 @@ Team: Alyssa Lin, Lina Fu. Method: BBQ / WinoBias / Winogender prompts, activati
 and a bias score tracked across training checkpoints. See `docs/design.md` for decisions and
 `docs/design.md#division-of-labor` for who owns what.
 
+To reproduce every table and figure from the committed results (no GPU or network needed): `source .venv/bin/activate && ./reproduce.sh`
+
 Gender behavior and counterfactual experiments:
 
 ```bash
